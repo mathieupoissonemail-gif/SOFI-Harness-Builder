@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SOFI Harness Builder</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --border: #d9dde3;
+    --text: #18202c;
+    --muted: #5a6577;
+    --green: #1f8a4c;
+    --green-bg: #eaf7ef;
+    --blue: #1d63b8;
+    --blue-bg: #ebf3fc;
+    --purple: #6f42c1;
+    --purple-bg: #f3eefc;
+    --yellow: #b58105;
+    --yellow-bg: #fef9e7;
+    --amber: #c25e00;
+    --amber-bg: #fff3e6;
+    --gray: #6b7280;
+    --gray-bg: #f3f4f6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    background: #141c27;
+    color: #fff;
+    padding: 14px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.15rem;
+    letter-spacing: 0.2px;
+  }
+  header .sub {
+    font-size: 0.82rem;
+    color: #aeb8c7;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  button, .btn {
+    border: 1px solid #cbd2dc;
+    background: #fff;
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 6px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { background: #f0f2f5; }
+  button.primary {
+    background: #1d63b8;
+    border-color: #1d63b8;
+    color: #fff;
+  }
+  button.primary:hover { background: #175299; }
+  main {
+    max-width: 1280px;
+    margin: 16px auto;
+    padding: 0 16px 40px;
+  }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .presets span {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-right: 4px;
+  }
+  .pill {
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 0.82rem;
+    border: 1px solid var(--border);
+    background: #f8f9fb;
+  }
+  .pill.active {
+    background: #141c27;
+    color: #fff;
+    border-color: #141c27;
+  }
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .filters label {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .filters select {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid #cbd2dc;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 0.88rem;
+  }
+  .coverage {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+  }
+  .stat {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: #fafbfc;
+  }
+  .stat .num {
+    font-size: 1.55rem;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  .stat .lbl {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .stat.ready .num { color: var(--green); }
+  .stat.wait .num { color: var(--amber); }
+  .stat.mech .num { color: var(--gray); }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 0.82rem;
+    margin-top: 8px;
+    color: var(--muted);
+  }
+  .dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+  .workbench {
+    display: grid;
+    grid-template-columns: 1.25fr 0.65fr 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  @media (max-width: 960px) {
+    .workbench { grid-template-columns: 1fr; }
+    .wire-col { display: none; }
+  }
+  .col-title {
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    margin: 0 0 10px;
+  }
+  .plug-card {
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    background: #fff;
+  }
+  .plug-card.green { border-color: var(--green); background: var(--green-bg); }
+  .plug-card.blue { border-color: var(--blue); background: var(--blue-bg); }
+  .plug-card.purple { border-color: var(--purple); background: var(--purple-bg); }
+  .plug-card.yellow { border-color: var(--yellow); background: var(--yellow-bg); }
+  .plug-card.unknown { border-style: dashed; }
+  .plug-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    margin-bottom: 6px;
+  }
+  .badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    white-space: nowrap;
+  }
+  .badge.ok { color: var(--green); background: #fff; }
+  .badge.warn { color: var(--amber); background: var(--amber-bg); }
+  .badge.mech { color: var(--gray); background: var(--gray-bg); }
+  .sig-row {
+    background: #fff;
+    border: 1px solid rgba(0,0,0,0.08);
+    border-radius: 6px;
+    padding: 6px 8px;
+    margin-top: 6px;
+    font-size: 0.82rem;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .sig-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .sig-meta {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .reserve-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--amber);
+    margin-top: 2px;
+    cursor: pointer;
+  }
+  .wire-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 28px;
+  }
+  .wire-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+  .wire-bar {
+    flex: 1;
+    height: 3px;
+    border-radius: 2px;
+  }
+  .wire-bar.dashed {
+    height: 0;
+    border-top: 2.5px dashed;
+    background: transparent !important;
+  }
+  .sofi-box {
+    border: 2px solid #141c27;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .sofi-head {
+    background: #141c27;
+    color: #fff;
+    padding: 8px 12px;
+    font-weight: 700;
+    font-size: 0.88rem;
+  }
+  .pool {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.8rem;
+  }
+  .pool:last-child { border-bottom: none; }
+  .pool-title {
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 3px;
+  }
+  .pool-items {
+    color: var(--muted);
+    font-size: 0.76rem;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    background: #f3f5f8;
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .notice {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  #toast {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    background: #141c27;
+    color: #fff;
+    padding: 9px 14px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    display: none;
+    z-index: 999;
+  }
+  @media print {
+    @page { size: landscape; margin: 10mm; }
+    header .actions, .presets, .filters, .reserve-label { display: none !important; }
+    body { background: #fff; }
+    .panel { break-inside: avoid; border-color: #bbb; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>SOFI Harness Builder</h1>
+    <div class="sub">Plain-English wiring map · Known facts only — unverified plugs are never invented</div>
+  </div>
+  <div class="actions">
+    <button onclick="copyPlainText()">Copy Text Report</button>
+    <button onclick="downloadCSV()">Download BOM (.csv)</button>
+    <button onclick="downloadReportHTML()">Download Report (.html)</button>
+    <button class="primary" onclick="printPDF()">Print / Save PDF</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="presets" id="presetBar">
+      <span>Quick presets:</span>
+    </div>
+    <div class="filters">
+      <div><label for="fBrand">Brand</label><select id="fBrand"></select></div>
+      <div><label for="fModel">Model</label><select id="fModel"></select></div>
+      <div><label for="fYear">Year</label><select id="fYear"></select></div>
+      <div><label for="fEngine">Engine</label><select id="fEngine"></select></div>
+      <div><label for="fGearbox">Gearbox</label><select id="fGearbox"></select></div>
+    </div>
+    <div id="vehMeta" class="notice"></div>
+  </section>
+
+  <section class="panel">
+    <div class="coverage" id="coverageStrip"></div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--green)"></i>Green: Diagnostic / OBD plug</span>
+      <span><i class="dot" style="background:var(--blue)"></i>Blue: ECU wire (T-harness)</span>
+      <span><i class="dot" style="background:var(--purple)"></i>Purple: Standalone sensor (8-pin Aux plug)</span>
+      <span><i class="dot" style="background:var(--yellow)"></i>Yellow: Dashboard / Cluster (always visible)</span>
+      <span><i class="dot" style="background:var(--amber)"></i>Dashed Amber: Reserved pin (tap later)</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="workbench">
+      <div>
+        <div class="col-title">Car Side (Left) — Verified Plugs &amp; Unknown Wire Taps</div>
+        <div id="leftCol"></div>
+      </div>
+      <div class="wire-col" id="wireCol"></div>
+      <div>
+        <div class="col-title">Universal SOFI 40-Pin Connector (Right)</div>
+        <div class="sofi-box" id="sofiCol"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="col-title">Parts &amp; Pinout Table (BOM)</div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Source</th>
+            <th>Car-Side Plug / Part #</th>
+            <th>Signal</th>
+            <th>SOFI Pin</th>
+            <th>Method</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="bomBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<script>
+const VEHICLES = [
+  {
+    id: "KZN130",
+    label: "1993 Hilux Surf (KZN130)",
+    brand: "Toyota",
+    model: "Hilux Surf (KZN130)",
+    year: "1993–1995",
+    engine: "1KZ-TE (3.0L Turbo Diesel)",
+    gearbox: "A343F Automatic",
+    ecu: "89661-3D100 (Denso)",
+    diag: "DLC1 (Toyota Check Box — Engine bay)",
+    groups: [
+      {
+        color: "green",
+        title: "Diagnostic Plug — DLC1 Check Box",
+        plug: "Toyota DLC1",
+        verified: true,
+        statusText: "Verified plug",
+        signals: [
+          { id: "k_b", name: "+B (12V Power)", carPin: "DLC1 +B", sofiPin: "1", pool: "1-2 (TBD Power)", method: "Direct plug-in", state: "ready" },
+          { id: "k_te1", name: "TE1 (Diag Trigger)", carPin: "DLC1 TE1", sofiPin: "11", pool: "11-14 (Reserved Diag)", method: "Direct plug-in", state: "ready" },
+          { id: "k_vf", name: "VF (Diag Output)", carPin: "DLC1 VF", sofiPin: "12", pool: "11-14 (Reserved Diag)", method: "Direct plug-in", state: "ready" }
+        ]
+      },
+      {
+        color: "blue",
+        title: "ECU T-Harness — 3 Verified Housings",
+        plug: "90980-11390 (26P) / 11391 (16P) / 11392 (22P)",
+        verified: true,
+        statusText: "Verified TE/AMP 040/070",
+        signals: [
+          { id: "k_gnd", name: "E01 / E02 / E1 (Grounds)", carPin: "26P E01/E02/E1", sofiPin: "2, 4", pool: "1-2 / 4-6 (TBD GND)", method: "Pass-through tap", state: "ready" },
+          { id: "k_ig", name: "IGSW (Ignition Switch)", carPin: "22P IGSW", sofiPin: "3", pool: "3 (Ignition)", method: "Pass-through tap", state: "ready" },
+          { id: "k_tac", name: "TAC (Engine Speed / RPM)", carPin: "22P TAC", sofiPin: "15", pool: "15-16, 34-35 (Pulse)", method: "Pass-through tap", state: "ready" },
+          { id: "k_sp1", name: "SP1 (Vehicle Speed)", carPin: "22P SP1", sofiPin: "16", pool: "15-16, 34-35 (Pulse)", method: "Pass-through tap", state: "ready" },
+          { id: "k_thw", name: "THW (Coolant Temp)", carPin: "16P THW", sofiPin: "18", pool: "18-33 (Analog)", method: "Pass-through tap", state: "ready" },
+          { id: "k_tha", name: "THA (Intake Air Temp)", carPin: "16P THA", sofiPin: "19", pool: "18-33 (Analog)", method: "Pass-through tap", state: "ready" },
+          { id: "k_thf", name: "THF (Fuel Temp)", carPin: "16P THF", sofiPin: "20", pool: "18-33 (Analog)", method: "Pass-through tap", state: "ready" },
+          { id: "k_pim", name: "PIM (Boost / MAP)", carPin: "16P PIM", sofiPin: "21", pool: "18-33 (Analog)", method: "Pass-through tap", state: "ready" },
+          { id: "k_va", name: "VA (Throttle / Load)", carPin: "16P VA", sofiPin: "22", pool: "18-33 (Analog)", method: "Pass-through tap", state: "ready" },
+          { id: "k_w", name: "W (Check Engine Lamp)", carPin: "22P W", sofiPin: "23", pool: "18-33 (Analog)", method: "Pass-through tap", state: "ready" },
+          { id: "k_g1", name: "Gear NSW / R / 2", carPin: "22P NSW/R/2", sofiPin: "24", pool: "18-33 (Analog)", method: "Pass-through tap", state: "ready" },
+          { id: "k_g2", name: "Gear L / OD", carPin: "22P L/OD", sofiPin: "25", pool: "18-33 (Analog)", method: "Pass-through tap", state: "ready" }
+        ]
+      },
+      {
+        color: "purple",
+        title: "Standalone Sensors — 8-Pin Aux Pigtail",
+        plug: "Pre-populated 8-Pin Aux Plug",
+        verified: false,
+        statusText: "Check car-side plugs",
+        signals: [
+          { id: "k_fuel", name: "Fuel Tank Float Sender", carPin: "Tank plug TBD", sofiPin: "26", pool: "18-33 (Analog)", method: "8-Pin Aux Plug", state: "wait" },
+          { id: "k_cts", name: "Coolant Gauge Sender", carPin: "1-pin sender TBD", sofiPin: "27", pool: "18-33 (Analog)", method: "8-Pin Aux Plug", state: "wait" },
+          { id: "k_lowf", name: "Low Fuel Thermistor", carPin: "Tank plug TBD", sofiPin: "28", pool: "18-33 (Analog)", method: "8-Pin Aux Plug", state: "wait" },
+          { id: "k_oil", name: "Oil Pressure Switch", carPin: "1-pin switch TBD", sofiPin: "29", pool: "18-33 (Analog)", method: "8-Pin Aux Plug", state: "wait" },
+          { id: "k_wif", name: "Water-in-Fuel Switch", carPin: "Filter plug TBD", sofiPin: "30", pool: "18-33 (Analog)", method: "8-Pin Aux Plug", state: "wait" },
+          { id: "k_brk", name: "Brake Fluid Level Switch", carPin: "Reservoir plug TBD", sofiPin: "31", pool: "18-33 (Analog)", method: "8-Pin Aux Plug", state: "wait" },
+          { id: "k_at", name: "A/T Oil Temp Switch", carPin: "Gearbox plug TBD", sofiPin: "32", pool: "18-33 (Analog)", method: "8-Pin Aux Plug", state: "wait" }
+        ]
+      },
+      {
+        color: "yellow",
+        title: "Dashboard / Cluster — Plug Unknown",
+        plug: "Plug unknown — verify on car",
+        verified: false,
+        statusText: "No pin count assumed",
+        signals: [
+          { id: "k_dash", name: "Cluster Lamps (Glow, Charge, T-Belt, Turn/Beam)", carPin: "Direct wire tap", sofiPin: "33", pool: "18-33 (Analog)", method: "Verify plug on car", state: "wait" }
+        ]
+      }
+    ]
+  },
+  {
+    id: "KP61",
+    label: "1984 Starlet (KP61)",
+    brand: "Toyota",
+    model: "Starlet (KP61)",
+    year: "1984",
+    engine: "4K-C (1.3L Carb Petrol)",
+    gearbox: "K40 / K50 Manual",
+    ecu: "None (Carbureted — No ECU)",
+    diag: "None (No OBD / No diagnostic plug)",
+    groups: [
+      {
+        color: "purple",
+        title: "Standalone Sensors — 8-Pin Aux Pigtail",
+        plug: "Pre-populated 8-Pin Aux Plug",
+        verified: false,
+        statusText: "Check car-side senders",
+        signals: [
+          { id: "p_rpm", name: "Coil Negative (RPM Pulse)", carPin: "Ignition coil (-)", sofiPin: "15", pool: "15-16, 34-35 (Pulse)", method: "8-Pin Aux Plug", state: "wait" },
+          { id: "p_oil", name: "Oil Pressure Switch", carPin: "Engine block switch", sofiPin: "29", pool: "18-33 (Analog)", method: "8-Pin Aux Plug", state: "wait" },
+          { id: "p_cts", name: "Coolant Temp Sender", carPin: "1-pin sender", sofiPin: "27", pool: "18-33 (Analog)", method: "8-Pin Aux Plug", state: "wait" },
+          { id: "p_fuel", name: "Fuel Tank Level Sender", carPin: "Tank float wire", sofiPin: "26", pool: "18-33 (Analog)", method: "8-Pin Aux Plug", state: "wait" }
+        ]
+      },
+      {
+        color: "yellow",
+        title: "Dashboard / Cluster — Plug Unknown",
+        plug: "Plug unknown — verify on car",
+        verified: false,
+        statusText: "No pin count assumed",
+        signals: [
+          { id: "p_spd", name: "Speedometer / Odometer Cable", carPin: "Mechanical cable", sofiPin: "—", pool: "Mechanical only", method: "Not a wire", state: "mech" },
+          { id: "p_lamp", name: "Charge / High Beam / Turn Lamps", carPin: "Direct wire tap", sofiPin: "33", pool: "18-33 (Analog)", method: "Verify plug on car", state: "wait" }
+        ]
+      }
+    ]
+  },
+  {
+    id: "MA61",
+    label: "Celica Supra (MA61)",
+    brand: "Toyota",
+    model: "Celica Supra (MA61)",
+    year: "1981–1986",
+    engine: "5M-GE (2.8L DOHC Petrol)",
+    gearbox: "W58 Manual",
+    ecu: "Early 3-Plug TCCS (Unknown P/N)",
+    diag: "Toyota Check Box (Engine bay)",
+    groups: [
+      {
+        color: "green",
+        title: "Diagnostic Plug — Toyota Check Box",
+        plug: "Plug layout TBD — verify on car",
+        verified: false,
+        statusText: "Verify cavity count",
+        signals: [
+          { id: "m_diag", name: "Flash Code Trigger / Check Terminals", carPin: "Check box TBD", sofiPin: "11", pool: "11-14 (Reserved Diag)", method: "Verify plug on car", state: "wait" }
+        ]
+      },
+      {
+        color: "blue",
+        title: "ECU T-Harness — Early 3-Plug TCCS",
+        plug: "Housing P/N Unknown — verify on car",
+        verified: false,
+        statusText: "Verify ECU label",
+        signals: [
+          { id: "m_ecu", name: "RPM, Coolant, Air Flow, TPS", carPin: "ECU harness TBD", sofiPin: "18", pool: "18-33 (Analog)", method: "Verify plug on car", state: "wait" }
+        ]
+      },
+      {
+        color: "yellow",
+        title: "Dashboard / Cluster — Plug Unknown",
+        plug: "Plug unknown — verify on car",
+        verified: false,
+        statusText: "No pin count assumed",
+        signals: [
+          { id: "m_dash", name: "Cluster Lamps & Gauges", carPin: "Direct wire tap", sofiPin: "33", pool: "18-33 (Analog)", method: "Verify plug on car", state: "wait" }
+        ]
+      }
+    ]
+  },
+  {
+    id: "BR9",
+    label: "2009 Outback (BR9 / MBY696)",
+    brand: "Subaru",
+    model: "Outback (BR9 — MBY696)",
+    year: "2009",
+    engine: "EJ25 (2.5L H4 Boxer Petrol)",
+    gearbox: "TR690 Lineartronic CVT",
+    ecu: "Unknown (Denso — verify label)",
+    diag: "16-Pin OBD2 (SAE J1962 — CAN 500 kbps)",
+    groups: [
+      {
+        color: "green",
+        title: "Diagnostic Plug — 16-Pin OBD2 (J1962)",
+        plug: "16P SAE J1962 Male OBD2",
+        verified: true,
+        statusText: "Standard J1962",
+        signals: [
+          { id: "b_pwr", name: "+12V Battery Power", carPin: "OBD2 Pin 16", sofiPin: "1", pool: "1-2 (TBD Power)", method: "Direct plug-in", state: "ready" },
+          { id: "b_gnd", name: "Chassis & Signal Ground", carPin: "OBD2 Pins 4 & 5", sofiPin: "2", pool: "1-2 (TBD GND)", method: "Direct plug-in", state: "ready" },
+          { id: "b_can", name: "Powertrain CAN (RPM, Speed, Temps, CVT)", carPin: "OBD2 Pins 6 & 14", sofiPin: "7, 8", pool: "7-10 (CAN)", method: "Twisted pair", state: "ready" },
+          { id: "b_ssm", name: "SSM / K-Line (Verify populated)", carPin: "OBD2 Pins 7, 12, 13", sofiPin: "11-13", pool: "11-14 (Reserved Diag)", method: "Verify on car", state: "wait" }
+        ]
+      },
+      {
+        color: "blue",
+        title: "ECU T-Harness — Optional Analog Backup",
+        plug: "Denso ECU plugs TBD — verify on car",
+        verified: false,
+        statusText: "Optional (CAN covers most)",
+        signals: [
+          { id: "b_ecu", name: "Direct Analog Backup Taps", carPin: "ECU plug TBD", sofiPin: "18-22", pool: "18-33 (Analog)", method: "Verify plug on car", state: "wait" }
+        ]
+      },
+      {
+        color: "purple",
+        title: "Standalone Sensors — 8-Pin Aux Pigtail",
+        plug: "Pre-populated 8-Pin Aux Plug",
+        verified: false,
+        statusText: "Check car-side plugs",
+        signals: [
+          { id: "b_oil", name: "Oil Pressure Switch", carPin: "Engine block switch TBD", sofiPin: "26", pool: "18-33 (Analog)", method: "8-Pin Aux Plug", state: "wait" },
+          { id: "b_fuel", name: "Fuel Tank Level Sender (Backup)", carPin: "Tank module TBD", sofiPin: "27", pool: "18-33 (Analog)", method: "8-Pin Aux Plug", state: "wait" }
+        ]
+      },
+      {
+        color: "yellow",
+        title: "Dashboard / Cluster — Plug Unknown",
+        plug: "Plug unknown — verify on car",
+        verified: false,
+        statusText: "No pin count assumed",
+        signals: [
+          { id: "b_dash", name: "Cluster / BIU Warning Lamps", carPin: "Direct wire tap / BIU CAN", sofiPin: "33", pool: "18-33 (Analog)", method: "Verify plug on car", state: "wait" }
+        ]
+      }
+    ]
+  }
+];
+
+const SOFI_POOLS = [
+  { key: "1-2", label: "Pins 1–2 · Unassigned (TBD Power / GND)" },
+  { key: "3", label: "Pin 3 · Ignition" },
+  { key: "4-6", label: "Pins 4–6 · Unassigned (TBD GND / Harness ID)" },
+  { key: "7-10", label: "Pins 7–10 · CAN Bus" },
+  { key: "11-14", label: "Pins 11–14 · Reserved Diagnostics" },
+  { key: "15-16", label: "Pins 15–16, 34–35 · Pulse Inputs" },
+  { key: "18-33", label: "Pins 18–33 · 16 Analog Inputs" },
+  { key: "40", label: "Pin 40 · Spare" }
+];
+
+let currentId = "KZN130";
+const reservedSet = new Set();
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.style.display = "none", 2600);
+}
+
+function getVehicle() {
+  return VEHICLES.find(v => v.id === currentId) || VEHICLES[0];
+}
+
+function populatePresets() {
+  const bar = document.getElementById("presetBar");
+  bar.innerHTML = '<span>Quick presets:</span>';
+  VEHICLES.forEach(v => {
+    const b = document.createElement("button");
+    b.className = "pill" + (v.id === currentId ? " active" : "");
+    b.textContent = v.label;
+    b.onclick = () => { currentId = v.id; syncFiltersFromVehicle(); render(); };
+    bar.appendChild(b);
+  });
+}
+
+function fillSelect(id, options, val) {
+  const el = document.getElementById(id);
+  el.innerHTML = options.map(o => `<option value="${o}" ${o===val?"selected":""}>${o}</option>`).join("");
+}
+
+function syncFiltersFromVehicle() {
+  const v = getVehicle();
+  const brands = [...new Set(VEHICLES.map(x => x.brand))];
+  const models = [...new Set(VEHICLES.filter(x => x.brand === v.brand).map(x => x.model))];
+  const years = [...new Set(VEHICLES.filter(x => x.model === v.model).map(x => x.year))];
+  const engines = [...new Set(VEHICLES.filter(x => x.model === v.model).map(x => x.engine))];
+  const gearboxes = [...new Set(VEHICLES.filter(x => x.model === v.model).map(x => x.gearbox))];
+  fillSelect("fBrand", brands, v.brand);
+  fillSelect("fModel", models, v.model);
+  fillSelect("fYear", years, v.year);
+  fillSelect("fEngine", engines, v.engine);
+  fillSelect("fGearbox", gearboxes, v.gearbox);
+}
+
+["fBrand","fModel","fYear","fEngine","fGearbox"].forEach(fid => {
+  document.getElementById(fid).addEventListener("change", () => {
+    const b = document.getElementById("fBrand").value;
+    const m = document.getElementById("fModel").value;
+    const match = VEHICLES.find(x => fid === "fBrand" ? x.brand === b : x.brand === b && x.model === m)
+               || VEHICLES.find(x => x.brand === b)
+               || VEHICLES[0];
+    currentId = match.id;
+    syncFiltersFromVehicle();
+    render();
+  });
+});
+
+function computeCounts(v) {
+  let total = 0, ready = 0, wait = 0, mech = 0, reserved = 0;
+  v.groups.forEach(g => g.signals.forEach(s => {
+    total++;
+    if (s.state === "ready") ready++;
+    else if (s.state === "mech") mech++;
+    else {
+      wait++;
+      if (reservedSet.has(s.id)) reserved++;
+    }
+  }));
+  return { total, ready, wait, mech, reserved };
+}
+
+function render() {
+  populatePresets();
+  const v = getVehicle();
+  document.getElementById("vehMeta").innerHTML =
+    `<strong>${v.brand} ${v.model}</strong> (${v.year}) · Engine: <strong>${v.engine}</strong> · Gearbox: <strong>${v.gearbox}</strong> · ECU: <strong>${v.ecu}</strong> · Diagnostics: <strong>${v.diag}</strong>`;
+
+  const c = computeCounts(v);
+  document.getElementById("coverageStrip").innerHTML = `
+    <div class="stat"><div class="num">${c.total}</div><div class="lbl">In the car</div></div>
+    <div class="stat ready"><div class="num">${c.ready}</div><div class="lbl">Ready to wire</div></div>
+    <div class="stat wait"><div class="num">${c.wait}</div><div class="lbl">Waiting on plug/pin${c.reserved ? ` (${c.reserved} reserved)` : ""}</div></div>
+    <div class="stat mech"><div class="num">${c.mech}</div><div class="lbl">Mechanical only</div></div>
+  `;
+
+  const left = document.getElementById("leftCol");
+  const wires = document.getElementById("wireCol");
+  const bom = document.getElementById("bomBody");
+  left.innerHTML = "";
+  wires.innerHTML = "";
+  bom.innerHTML = "";
+
+  const colorMap = { green: "#1f8a4c", blue: "#1d63b8", purple: "#6f42c1", yellow: "#b58105" };
+
+  v.groups.forEach(g => {
+    const card = document.createElement("div");
+    card.className = `plug-card ${g.color}` + (g.verified ? "" : " unknown");
+    const badgeCls = g.verified ? "ok" : "warn";
+    card.innerHTML = `
+      <div class="plug-head">
+        <span>${g.title}</span>
+        <span class="badge ${badgeCls}">${g.statusText}</span>
+      </div>
+      <div class="sig-meta" style="margin-bottom:4px;">Housing: <strong>${g.plug}</strong></div>
+    `;
+
+    g.signals.forEach(s => {
+      const isRes = reservedSet.has(s.id);
+      const row = document.createElement("div");
+      row.className = "sig-row";
+      row.innerHTML = `
+        <div class="sig-top">
+          <strong>${s.name}</strong>
+          <span class="badge ${s.state==="ready"?"ok":s.state==="mech"?"mech":"warn"}">
+            ${s.state==="ready"?"Ready":s.state==="mech"?"Mechanical":(isRes?"Reserved Pin":"Check on car")}
+          </span>
+        </div>
+        <div class="sig-meta">${s.carPin} → SOFI Pin ${s.sofiPin} · ${s.method}</div>
+      `;
+      if (s.state === "wait" && s.sofiPin !== "—") {
+        const lbl = document.createElement("label");
+        lbl.className = "reserve-label";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = isRes;
+        cb.onchange = () => {
+          if (cb.checked) reservedSet.add(s.id); else reservedSet.delete(s.id);
+          render();
+        };
+        lbl.appendChild(cb);
+        lbl.appendChild(document.createTextNode("Pre-wire / Reserve pin on 40-pin (tap later)"));
+        row.appendChild(lbl);
+      }
+      card.appendChild(row);
+
+      if (s.state !== "mech") {
+        const w = document.createElement("div");
+        w.className = "wire-line";
+        const wc = isRes ? "#c25e00" : colorMap[g.color];
+        w.innerHTML = `<span>${s.sofiPin}</span><div class="wire-bar ${isRes || s.state==="wait" ? "dashed" : ""}" style="background:${wc};border-color:${wc}"></div><span>►</span>`;
+        wires.appendChild(w);
+      }
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td style="font-weight:700;color:${colorMap[g.color]}">${g.color.toUpperCase()}</td>
+        <td>${g.plug}</td>
+        <td>${s.name}</td>
+        <td>${s.sofiPin}</td>
+        <td>${s.method}</td>
+        <td>${s.state==="ready"?"Verified / Ready":s.state==="mech"?"Mechanical only":(isRes?"Reserved — Tap Later":"Verify plug on vehicle")}</td>
+      `;
+      bom.appendChild(tr);
+    });
+
+    left.appendChild(card);
+  });
+
+  const sofi = document.getElementById("sofiCol");
+  sofi.innerHTML = `<div class="sofi-head">SOFI Universal 40-Pin Allocation</div>` + SOFI_POOLS.map(p => {
+    const matched = [];
+    v.groups.forEach(g => g.signals.forEach(s => {
+      if (s.pool.startsWith(p.key)) matched.push(`Pin ${s.sofiPin}: ${s.name}`);
+    }));
+    return `<div class="pool">
+      <div class="pool-title"><span>${p.label}</span><span>${matched.length || "Open"}</span></div>
+      <div class="pool-items">${matched.length ? matched.join(" · ") : "No signals assigned for this vehicle"}</div>
+    </div>`;
+  }).join("");
+}
+
+function buildPlainText() {
+  const v = getVehicle();
+  const c = computeCounts(v);
+  let out = `SOFI HARNESS REPORT — ${v.brand} ${v.model} (${v.year})\n`;
+  out += `Engine: ${v.engine} | Gearbox: ${v.gearbox} | ECU: ${v.ecu}\n`;
+  out += `Coverage: ${c.total} In the car | ${c.ready} Ready to wire | ${c.wait} Waiting on plug/pin | ${c.mech} Mechanical only\n\n`;
+  v.groups.forEach(g => {
+    out += `[${g.color.toUpperCase()}] ${g.title} — ${g.plug} (${g.statusText})\n`;
+    g.signals.forEach(s => {
+      const st = s.state==="ready"?"Ready":s.state==="mech"?"Mechanical":(reservedSet.has(s.id)?"Reserved pin (tap later)":"Verify on car");
+      out += `  - ${s.name} | ${s.carPin} -> SOFI Pin ${s.sofiPin} | ${st}\n`;
+    });
+    out += "\n";
+  });
+  return out;
+}
+
+function copyPlainText() {
+  const txt = buildPlainText();
+  navigator.clipboard.writeText(txt).then(
+    () => showToast("Plain-text report copied to clipboard!"),
+    () => { prompt("Copy your report below:", txt); }
+  );
+}
+
+function downloadFile(name, content, type) {
+  const blob = new Blob([content], { type });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 100);
+}
+
+function downloadCSV() {
+  const v = getVehicle();
+  let csv = "Source,Plug / Part #,Signal,Car Pin,SOFI Pin,Method,Status\n";
+  v.groups.forEach(g => g.signals.forEach(s => {
+    const st = s.state==="ready"?"Ready":s.state==="mech"?"Mechanical only":(reservedSet.has(s.id)?"Reserved — Tap Later":"Verify plug on vehicle");
+    csv += [g.color.toUpperCase(), g.plug, s.name, s.carPin, s.sofiPin, s.method, st]
+      .map(x => `"${String(x).replace(/"/g,'""')}"`).join(",") + "\n";
+  }));
+  downloadFile(`SOFI-BOM-${v.id}.csv`, csv, "text/csv;charset=utf-8");
+  showToast("BOM CSV downloaded.");
+}
+
+function downloadReportHTML() {
+  const v = getVehicle();
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>SOFI Report ${v.id}</title><style>body{font-family:sans-serif;padding:24px;white-space:pre-wrap;line-height:1.5;}</style></head><body>${buildPlainText()}</body></html>`;
+  downloadFile(`SOFI-Report-${v.id}.html`, html, "text/html;charset=utf-8");
+  showToast("Report HTML downloaded.");
+}
+
+function printPDF() {
+  try {
+    window.print();
+  } catch (e) {
+    showToast("Print blocked in preview — open index.html in a normal browser tab.");
+  }
+}
+
+syncFiltersFromVehicle();
+render();
+</script>
+</body>
+</html>
