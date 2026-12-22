@@ -1,3 +1,4 @@
+// Private preview preflight: Google Sheets API must be enabled in the service-account project.
 const crypto = require("node:crypto");
 function diagnostic(code) { console.log("SOFI " + code); }
 try {
