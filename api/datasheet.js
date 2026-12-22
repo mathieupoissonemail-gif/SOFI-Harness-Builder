@@ -146,7 +146,9 @@ const columns = Object.freeze({
     "Physical location",
     "Sensor part number",
     "Evidence URL",
-    "Verification status"
+    "Verification status",
+    "Documented complete wire count",
+    "Wire count evidence reference"
   ],
   "Sensor_Catalogue": [
     "Signal ID",
@@ -168,7 +170,10 @@ const columns = Object.freeze({
     "Shield / pair",
     "Electrical specification",
     "Evidence URL",
-    "Verification status"
+    "Verification status",
+    "Destination connector ID",
+    "Destination cavity",
+    "Conductor record type"
   ],
   "Splice_Connector_Rules": [
     "Wire count",
@@ -213,7 +218,7 @@ function safeCell(value) {
   if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean')
     throw new Error('Invalid published cell');
   const cell = String(value);
-  if (cell.length > 2048 ||
+  if (cell.length > 2048 || /^#(?:N\/A|REF!|VALUE!|DIV\/0!|NAME\?|NUM!|NULL!|ERROR!|SPILL!|CALC!)$/i.test(cell) ||
       /\b[A-HJ-NPR-Z0-9]{17}\b/i.test(cell) ||
       /\b[^\s@]+@[^\s@]+\.[^\s@]+\b/.test(cell) ||
       /\b(?:vin|plate|registration)\s*[:=]/i.test(cell) ||
@@ -299,17 +304,23 @@ module.exports = async function (req, res) {
     const base = 'https://sheets.googleapis.com/v4/spreadsheets/' +
       encodeURIComponent(sheetId);
     const auth = { headers: { Authorization: 'Bearer ' + token.access_token } };
-    const meta = await assertOK(await fetch(base + '?fields=sheets(properties(title))', auth));
-    const titles = new Set((meta.sheets || []).map(s => s.properties?.title));
+    const meta = await assertOK(await fetch(base + '?fields=sheets(properties(title,gridProperties(rowCount)))', auth));
+    const sheetProperties = new Map((meta.sheets || []).map(s => [s.properties?.title, s.properties]));
+    const titles = new Set(sheetProperties.keys());
     if (!titles.has(syncTab) || required.some(name => !titles.has('Web_' + name))) {
       return res.status(503).end('Reviewed web projection unavailable');
     }
     const grids = {};
     const entries = Object.entries(columns).filter(([name]) => titles.has('Web_' + name));
+    const missingProjectionTables = Object.keys(columns).filter(name => !titles.has('Web_' + name));
+    if (entries.some(([name]) => {
+      const capacity = sheetProperties.get('Web_' + name)?.gridProperties?.rowCount;
+      return !Number.isInteger(capacity) || capacity > 2001;
+    })) throw new Error('Projected sheet exceeds row limit');
     const args = new URLSearchParams({valueRenderOption:'FORMATTED_VALUE'});
-    args.append('ranges', "'" + syncTab + "'!A1:B2");
+    args.append('ranges', "'" + syncTab + "'!A1:C2");
     for (const [name, fields] of entries) {
-      args.append('ranges', "'Web_" + name + "'!A1:" + String.fromCharCode(64 + fields.length) + '2001');
+      args.append('ranges', "'Web_" + name + "'!A1:" + String.fromCharCode(64 + fields.length) + sheetProperties.get('Web_' + name).gridProperties.rowCount);
     }
     const response = await assertOK(await fetch(base + '/values:batchGet?' + args, auth));
     const ranges = response.valueRanges;
@@ -318,21 +329,25 @@ module.exports = async function (req, res) {
     const markerRows = ranges[0]?.values;
     if (markerRows?.[0]?.[0] !== 'SOFI Web Projection' ||
         markerRows?.[0]?.[1] !== 'Sync marker' ||
+        markerRows?.[0]?.[2] !== 'Workbook schema version' ||
         markerRows?.[1]?.[0] !== 'reviewed-v1') {
       return res.status(503).end('Reviewed web projection unavailable');
     }
+    const workbookSchemaVersion = markerRows?.[1]?.[2];
+    if (typeof workbookSchemaVersion !== 'string' || !/^\d{4}-\d{2}-\d{2}\.\d{1,4}$/.test(workbookSchemaVersion))
+      throw new Error('Invalid workbook schema version');
     const syncMarker = markerRows?.[1]?.[1] ?? '';
     if (syncMarker && !/^test-[0-9]{8}-[a-f0-9]{6,16}$/.test(syncMarker))
       throw new Error('Invalid sync marker');
     entries.forEach(([name, fields], i) => {
       const [header, ...rows] = ranges[i + 1]?.values || [];
-      if (!header || fields.some((field, k) => header[k] !== field) || rows.length >= 2000)
+      if (!header || fields.some((field, k) => header[k] !== field) || rows.length >= sheetProperties.get('Web_' + name).gridProperties.rowCount)
         throw new Error('Bad header or truncated projection');
       grids[name] = [fields, ...rows.filter(row => row.some(x => x != null && x !== '')).map(row => fields.map((_, k) => safeCell(row[k])))];
     });
     if (grids.Vehicles.length < 2) throw new Error('Empty web projection');
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    return res.status(200).send({ schemaVersion, synchronizedAt: new Date().toISOString(), vehicleCount: grids.Vehicles.length - 1, syncMarker: syncMarker || null, grids });
+    return res.status(200).send({ schemaVersion, workbookSchemaVersion, missingProjectionTables, synchronizedAt: new Date().toISOString(), vehicleCount: grids.Vehicles.length - 1, syncMarker: syncMarker || null, grids });
   } catch {
     return res.status(502).end('Database connection failed');
   }
