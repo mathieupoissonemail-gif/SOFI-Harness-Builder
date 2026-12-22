@@ -1621,6 +1621,28 @@
       }
     });
 
+
+    window.addEventListener('load', async () => {
+      if (!location.hostname.endsWith('.vercel.app')) return;
+      const msg = document.getElementById('sheetStatus');
+      let manualLoad = false;
+      document.getElementById('sheetFile').addEventListener('change', () => { manualLoad = true; });
+      try {
+        msg.textContent = 'Connecting to private database...';
+        const response = await fetch('/api/datasheet', {cache:'no-store', credentials:'same-origin'});
+        if (!response.ok) throw new Error('Connection error ' + response.status);
+        const wb = XLSX.read(await response.arrayBuffer());
+        const grids = Object.fromEntries(wb.SheetNames.map(n => [n, XLSX.utils.sheet_to_json(wb.Sheets[n], {header:1, defval:''})]));
+        const data = buildVehicles(grids);
+        if (!Object.keys(data).length) throw new Error('Empty database');
+        if (manualLoad) return;
+        useVehicles(data);
+        msg.textContent = 'Live Google Drive database: ' + Object.keys(data).length + ' vehicles';
+      } catch (err) {
+        if (!manualLoad) msg.textContent = 'Live database unavailable. Using fallback data. ' + err.message;
+      }
+    });
+
   </script>
 </body>
 </html>
