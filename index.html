@@ -1493,6 +1493,41 @@
         for (const [col, prov] of [['Purple', 'purple'], ['Yellow', 'yellow'], ['Gray', 'gray']])
           by(col).forEach(([r, i]) => plugs.push(card(`${col}${i}`, r.Signal, prov, [sig(r, i)], { single: true,
             ...(col === 'Gray' ? {} : { partNumber: 'Universal plug', statusLabel: 'Plug unknown · use universal plug' }) })));
+        // Shared catalogue definitions alone never establish vehicle fitment.
+        const readOptional = (name, key) => grids[name] ? table(grids[name], key) : [];
+        const definitions = readOptional('Signal_Definitions','Signal');
+        const definitionByName = new Map(definitions.map(d => [d.Signal.toLowerCase(),d]));
+        for (const p of plugs) for (const signal of p.signals) {
+          const d = definitionByName.get(signal.label.toLowerCase());
+          if (d && d.Unit) signal.detail += ' · Unit: ' + d.Unit;
+        }
+        const pinRecords = readOptional('ECU_Pinouts','ECU part number');
+        const clusterLinks = readOptional('Vehicle_Cluster_Links','Model Code').filter(l=>l['Model Code']===code);
+        const clusterRecords = readOptional('Cluster_Pinouts','Cluster part number');
+        const addReference = (id,title,prov,records,connectorKey) => {
+          const groups = new Map();
+          for (const q of records) {
+            const connector = q[connectorKey] || 'Unknown connector';
+            if (!groups.has(connector)) groups.set(connector,[]);
+            groups.get(connector).push(q);
+          }
+          let j=0;
+          for (const [connector,items] of groups) {
+            plugs.push(card(id+j++,title+' · '+connector,prov,items.map((q,i)=>({
+              id:code+'_'+id+'_'+j+'_'+i,label:q.Signal,pin:null,blocked:true,
+              detail:'Vehicle applicability / tap verification required · Cavity '+(q.Cavity||'Unknown')+' · '+(q['Electrical specification']||q['Electrical / decoder notes']||'')+' · '+q['Verification status']
+            })),{statusLabel:'Reference only · not a confirmed tap'}));
+          }
+        };
+        if (knownEcu) addReference('ecuRef','ECU pinout reference','blue',pinRecords.filter(q=>q['ECU part number']===ecu),'Connector ID');
+        addReference('clusterRef','Dashboard pinout reference','yellow',clusterRecords.filter(q=>q['Cluster part number'] && !/^unknown/i.test(q['Cluster part number']) && clusterLinks.some(l=>l['Cluster part number']===q['Cluster part number'] && l.Variant===q.Variant)),'Connector ID');
+        // BR9 platform research is visible as reference, never as verified fitment.
+        if (car.Make.toLowerCase()==='subaru' && /^BR9(?:\\b|A)/.test(code)) {
+          const refs=readOptional('Platform_References','Reference ID').filter(q=>q['Reference ID']==='BR9_REFERENCE_JDM_2010');
+          for (const route of new Set(refs.map(q=>q['Module / route']))) {
+            addReference('platform_'+route,route.replaceAll('_',' ')+' · platform research','gray',refs.filter(q=>q['Module / route']===route),'Connector');
+          }
+        }
         const eng = t.Engines.find((x) => x['Engine Code'] === car['Engine Code']);
         const name = [`${car.Make} ${car.Model}`, car.Years, `${car['Engine Code']}${eng ? ` ${eng['Size (cc)']}cc` : ''}`,
           `${car['Gearbox Type'] || ''} ${car['Gearbox Code'] || ''}`.trim(), code].filter(Boolean).join(' · ');
