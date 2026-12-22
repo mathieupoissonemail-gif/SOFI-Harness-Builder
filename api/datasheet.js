@@ -3,6 +3,8 @@ const crypto = require('node:crypto');
 
 const schemaVersion = 'sofi-linked-v1';
 const columns = Object.freeze({
+  "Vehicle_ECU_Candidates":["Vehicle key","Candidate ECU","Evidence","Status"],"Vehicle_Research_Details":["Vehicle key","Field","Value","Evidence","Status"],
+
   "Signals": [
     "ECU Part Number / Model Group",
     "Signal",

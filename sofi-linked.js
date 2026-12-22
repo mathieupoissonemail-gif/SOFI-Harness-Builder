@@ -4,15 +4,31 @@ const t=v=>String(v??'').trim();
 const known=v=>!!t(v)&&!/^(unknown|none|not available|n\/a)(?:$|[\s(])/i.test(t(v));
 const confirmed=v=>/^(documented exact variant|verified \(on car\)|on.car verified|exact variant documented|exact-variant documented|verified on vehicle)$/i.test(t(v));
 function table(g,key){const h=(g||[]).findIndex(r=>r.includes(key));return h<0?[]:g.slice(h+1).filter(r=>known(r[g[h].indexOf(key)])).map(r=>Object.fromEntries(g[h].map((k,i)=>[k,t(r[i])])));}
-const keys={Sensor_Catalogue:'Signal ID',Sensor_Instances:'Instance ID',Sensor_Access_Routes:'Route ID',Sensor_Wires:'Wire ID',Connector_Catalogue:'Connector key',Route_Connector_Links:'Route ID',Splice_Connector_Rules:'Wire count',Diagnostic_Profiles:'Profile ID',Diagnostic_Parameters:'Profile ID',Vehicle_Diagnostic_Links:'Model Code',ECU_Pinouts:'ECU part number',Cluster_Pinouts:'Cluster part number',Vehicle_Cluster_Links:'Model Code',Platform_References:'Reference ID',Shared_ECUs:'ECU Part Number',Shared_Engines:'Engine Code'};
+const keys={Vehicle_ECU_Candidates:'Vehicle key',Vehicle_Research_Details:'Vehicle key',Sensor_Catalogue:'Signal ID',Sensor_Instances:'Instance ID',Sensor_Access_Routes:'Route ID',Sensor_Wires:'Wire ID',Connector_Catalogue:'Connector key',Route_Connector_Links:'Route ID',Splice_Connector_Rules:'Wire count',Diagnostic_Profiles:'Profile ID',Diagnostic_Parameters:'Profile ID',Vehicle_Diagnostic_Links:'Model Code',ECU_Pinouts:'ECU part number',Cluster_Pinouts:'Cluster part number',Vehicle_Cluster_Links:'Model Code',Platform_References:'Reference ID',Shared_ECUs:'ECU Part Number',Shared_Engines:'Engine Code'};
 const parse=g=>Object.fromEntries(Object.entries(keys).map(([n,k])=>[n,table(g[n],k)]));
+function ecuOptions(db,code,listed){
+ const records=(db.Vehicle_ECU_Candidates||[]).filter(r=>r['Vehicle key']===code);
+ const details=(db.Vehicle_Research_Details||[]).filter(r=>r['Vehicle key']===code);
+ const none=v=>/^(?:none\b|no (?:engine )?ecu\b|not fitted\b)/i.test(t(v));
+ const noEcu=records.some(r=>none(r['Candidate ECU'])&&confirmed(r.Status)&&known(r.Evidence));
+ const map=new Map();
+ for(const row of records){
+   const part=t(row['Candidate ECU']);
+   if(!known(part)||none(part)||!/^[A-Z0-9][A-Z0-9 -]{2,29}$/i.test(part))continue;
+   const verified=confirmed(row.Status)&&known(row.Evidence);
+   if(!map.has(part)||verified)map.set(part,{part,verified,status:row.Status,evidence:row.Evidence});
+ }
+ if(!records.length&&known(listed)&&!none(listed)&&/^[A-Z0-9][A-Z0-9 -]{2,29}$/i.test(listed))map.set(listed,{part:listed,verified:false,status:'Catalogue listing; verify on vehicle'});
+ const candidates=[...map.values()];
+ return {candidates,noEcu:noEcu&&!candidates.length,details,auto:candidates.length===1&&candidates[0].verified?candidates[0].part:''};
+}
 function belongs(i,code,ecu){
  const key=i['Applicability key'],scope=i['Scope type'];
  if(scope==='Legacy group'){
  const aliases={MA61:'MA61 / 1982 Celica Supra 5M-GE',KP61:'KP61 / 1984 Starlet 4K-C','BR9 (JDM Spec)':'Subaru Outback BR9 (JDM Spec)'};
  return key===code||key===aliases[code]||(['Y-KZN130W-GKPQT','KZN130G-GJPGT','KZN130G-GKPGT','KZN130W-GJPQT'].includes(code)&&key==='89661-3D100 / KZN130 Auto Group')||(known(ecu)&&key===ecu);
  }
- return /^(exact variant|vehicle|vehicle variant|variant|model code)$/i.test(scope)&&key===code;
+ return /^(exact variant|vehicle|vehicle variant|variant|model code|vehicle research candidate)$/i.test(scope)&&key===code;
 }
 function proposal(route,wires,links,rules,instance={}){
  if(/safety.critical|prohibited|do not tap/i.test(Object.values(route).join(' ')))return 'No tap proposal: restricted circuit.';
@@ -30,7 +46,7 @@ function proposal(route,wires,links,rules,instance={}){
  return housings.length?'Connector design research only. Verify wiring before any tap.':'Wiring and connector unverified. No tap proposal.';
 }
 function vehicle(db,car){
- const code=t(car.code),ecu=t(car.ecu);
+ const code=t(car.code),ecu=t(car.ecu),researchDetails=(db.Vehicle_Research_Details||[]).filter(r=>r['Vehicle key']===code);
  const chosen=db.Sensor_Instances.filter(i=>belongs(i,code,ecu));
  const groups=new Map();
  for(const i of chosen){
@@ -45,7 +61,7 @@ function vehicle(db,car){
  }
  const diagnostics=db.Vehicle_Diagnostic_Links.filter(l=>l['Model Code']===code).map(link=>({link,profile:db.Diagnostic_Profiles.find(p=>p['Profile ID']===link['Profile ID']),parameters:db.Diagnostic_Parameters.filter(p=>p['Profile ID']===link['Profile ID'])}));
  const cluster=db.Vehicle_Cluster_Links.filter(l=>l['Model Code']===code).map(link=>({link,pins:db.Cluster_Pinouts.filter(p=>known(link['Cluster part number'])&&p['Cluster part number']===link['Cluster part number']&&p.Variant===link.Variant)}));
- return {signals:[...groups.values()],diagnostics,cluster,ecu:db.Shared_ECUs.find(e=>known(ecu)&&e['ECU Part Number']===ecu),engine:db.Shared_Engines.find(e=>e['Engine Code']===car.engine),ecuPins:db.ECU_Pinouts.filter(e=>known(ecu)&&e['ECU part number']===ecu),references:db.Platform_References.filter(r=>r['Model Code']===code || (r['Reference ID']==='BR9_REFERENCE_JDM_2010' && ['BR9A569','BR9 (JDM Spec)'].includes(code)))};
+ return {researchDetails,signals:[...groups.values()],diagnostics,cluster,ecu:db.Shared_ECUs.find(e=>known(ecu)&&e['ECU Part Number']===ecu),engine:db.Shared_Engines.find(e=>e['Engine Code']===car.engine),ecuPins:db.ECU_Pinouts.filter(e=>known(ecu)&&e['ECU part number']===ecu),references:db.Platform_References.filter(r=>r['Model Code']===code || (r['Reference ID']==='BR9_REFERENCE_JDM_2010' && ['BR9A569','BR9 (JDM Spec)'].includes(code)))};
 }
 function render(node,v){
  node.replaceChildren();
@@ -55,6 +71,7 @@ function render(node,v){
  el('h2','Vehicle research & access routes',node);
  el('p','Documentation and design candidates only. This does not approve a tap, vehicle write or tuning.',node);
  if(v.ecu)row(details(node,'ECU details'),v.ecu);
+ if(v.researchDetails.length){const d=details(node,'Vehicle-specific research');for(const x of v.researchDetails)row(d,Object.fromEntries(Object.entries(x).filter(([k])=>k!=='Vehicle key')));}
  if(v.engine)row(details(node,'Engine details'),v.engine);
  for(const s of v.signals){const d=details(node,s.definition?.Name||s.instance['Signal ID']);row(d,s.definition);row(d,s.instance);
  for(const r of s.routes){const rd=details(d,r.route.Route||'Unknown route');row(rd,r.route);el('p',r.proposal,rd);for(const l of r.links){row(rd,l.link);row(rd,l.info);}for(const w of r.wires)row(rd,w);}
@@ -66,5 +83,5 @@ function render(node,v){
  if(v.ecuPins.length){const d=details(node,'ECU pinout references (not tap approval)');for(const p of v.ecuPins)row(d,p);}
  if(v.references.length){const d=details(node,'Platform references (not verified for this variant)');for(const p of v.references)row(d,p);}
 }
-return {parse,vehicle,proposal,render};
+return {parse,vehicle,proposal,render,ecuOptions,confirmed};
 });

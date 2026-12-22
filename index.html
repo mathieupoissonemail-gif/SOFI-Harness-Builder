@@ -140,6 +140,7 @@
               <input id="chkBuildableOnly" type="checkbox" class="accent-emerald-500 w-4 h-4 rounded" />
               <span>Buildable only</span>
             </label>
+            <button id="btnVehicleResearch" type="button" class="hidden px-3 py-2.5 rounded-xl hover:bg-slate-700 text-xs font-medium text-slate-100 text-left">Vehicle research</button>
             <button id="btnSavePdf" type="button" class="flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-slate-700 text-xs font-medium text-slate-100 text-left">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
               Save PDF
@@ -191,7 +192,17 @@
         </div>
       </div>
     </details>
-    <section id="linkedResearch" class="hidden mb-4 rounded-xl border border-slate-700 bg-slate-900 p-4 text-sm text-slate-200" style="overflow-wrap:anywhere"></section>
+    <dialog id="researchDialog" aria-label="Vehicle research and access routes" class="m-auto w-[calc(100%-2rem)] max-w-2xl max-h-[85vh] overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 text-slate-200 backdrop:bg-slate-950/80">
+      <div class="sticky top-0 z-10 flex justify-end bg-slate-900 p-3"><button type="button" id="btnCloseResearch" class="px-3 py-2 rounded-lg border border-slate-600 text-sm">Close research</button></div>
+      <section id="linkedResearch" class="p-4 text-sm" style="overflow-wrap:anywhere"></section>
+    </dialog>
+    <section id="ecuChooser" class="hidden mb-3 rounded-xl border border-slate-700 bg-slate-900 p-3 text-sm text-slate-200">
+      <label class="font-semibold" for="ecuSelect">Engine ECU</label>
+      <select id="ecuSelect" class="ml-2 max-w-full rounded border border-slate-600 bg-slate-800 px-2 py-1"></select>
+      <p id="ecuStatus" class="mt-1 text-xs text-slate-300" role="status"></p>
+      <p id="ecuLocation" class="mt-1 text-xs text-slate-300"></p>
+      <p id="ecuCheck" class="mt-1 text-xs text-slate-300"></p>
+    </section>
     <div id="vehicleBanner" class="mb-4"></div>
 
     <!-- Scrollable Canvas Wrapper for Smaller Screens -->
@@ -217,7 +228,7 @@
               <option value="analog">Analog sensor</option><option value="pulse">Pulse (speed/RPM)</option><option value="switch">On/off switch</option>
             </select>
             <button id="btnAddSensor" type="button" class="rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 px-3 py-1.5 text-xs font-semibold text-white">+ Add sensor</button>
-            <span class="w-full text-[10px] text-slate-400">Unknown plug? Check the research view for documented splice options.</span>
+            <span class="w-full text-[10px] text-slate-400">Unknown plug? Open Vehicle research in the ⋮ menu for documented splice options.</span>
           </div>
           <div id="leftPlugColumn" class="flex flex-col gap-3"></div>
         </section>
@@ -1540,7 +1551,7 @@
         if (knownEcu) addReference('ecuRef','ECU pinout reference','blue',pinRecords.filter(q=>q['ECU part number']===ecu),'Connector ID');
         addReference('clusterRef','Dashboard pinout reference','yellow',clusterRecords.filter(q=>q['Cluster part number'] && !/^unknown/i.test(q['Cluster part number']) && clusterLinks.some(l=>l['Cluster part number']===q['Cluster part number'] && l.Variant===q.Variant)),'Connector ID');
         // BR9 platform research is visible as reference, never as verified fitment.
-        if (['BR9A569','BR9 (JDM Spec)','BR9 (JF1BR9L92CG123259)','BR9 (JF2BR9K95AG002892)'].includes(code)) {
+        if (['BR9A569','BR9 (JDM Spec)'].includes(code)) {
           const refs=readOptional('Platform_References','Reference ID').filter(q=>q['Reference ID']==='BR9_REFERENCE_JDM_2010');
           for (const route of new Set(refs.map(q=>q['Module / route']))) {
             addReference('platform_'+route,route.replaceAll('_',' ')+' · platform research','gray',refs.filter(q=>q['Module / route']===route),'Connector');
@@ -1553,17 +1564,72 @@
         const gb = un(car['Gearbox Type']);
         const meta = { make: un(car.Make), model: un(car.Model), years: un(car.Years), fuel: un(car['Fuel Type']),
           engine: un(car['Engine Code']), ecu: un(car['ECU Part Number']), gbcode: un(car['Gearbox Code']), code: un(code), gear: /auto/i.test(gb) ? 'Automatic' : /manual/i.test(gb) ? 'Manual' : gb };
-        out[code] = { id: code, name, banner: null, plugs, meta, linkedDb };
+        // Show independent linked research even when there are no legacy Signals rows.
+        const displayRoutes = {
+          DIAGNOSTIC_PORT:['Diagnostic port','green'],
+          DASHBOARD_CLUSTER:['Dashboard cluster','yellow'],
+          DIRECT_SENSOR:['Direct factory sensors','purple'],
+          TRANSMISSION_MODULE:['Transmission module','gray'],
+          ABS_VDC_MODULE:['ABS / VDC module','gray'],
+          OTHER_MODULE:['Other module','gray']
+        };
+        if(!t.Signals.some(r=>rows.includes(r))) {
+          const linked=SofiLinked.vehicle(linkedDb,{...meta,ecu:''});
+          const byRoute=new Map();
+          for(const item of linked.signals)for(const {route} of item.routes){
+            if(route.Route==='ECU_HARNESS')continue;
+            const list=byRoute.get(route.Route)||new Map();
+            const label=item.definition?.Name||item.instance['Signal ID'];
+            const key=item.instance['Signal ID'];
+            if(!list.has(key))list.set(key,{id:code+'_'+esc(route.Route)+'_'+esc(key),label:esc(label),pin:null,blocked:true,detail:esc((route.Route==='ABS_VDC_MODULE'?'Safety-critical: reference only; no tap. ':'Reference only; no tap approved. ')+(route['Verification status']||''))});
+            byRoute.set(route.Route,list);
+          }
+          for(const [route,items] of byRoute){
+            const [title,prov] = displayRoutes[route] || ['Other module','gray'];
+            plugs.push(card('linked_'+esc(route),title+' · research',prov,[...items.values()],{buildable:false,statusLabel:route==='ABS_VDC_MODULE'?'Safety-critical reference · no tap':'Documented candidates · no tap approved'}));
+          }
+        }
+        out[code] = { id: code, name, banner: null, plugs, allPlugs:plugs, meta, linkedDb, ecuChoices:SofiLinked.ecuOptions(linkedDb,meta.code,meta.ecu) };
       });
       return out;
     }
+    function showEcu(car) {
+      const panel=document.getElementById('ecuChooser'), select=document.getElementById('ecuSelect');
+      panel.classList.toggle('hidden',!car?.linkedDb);
+      if(!car?.linkedDb)return;
+      const choices=car.ecuChoices;
+      select.replaceChildren();
+      const option=(value,label,disabled=false)=>{const el=document.createElement('option');el.value=value;el.textContent=label;el.disabled=disabled;select.append(el);};
+      const needsChoice=choices.candidates.length>1;
+      if(needsChoice)option('__choose__','Choose ECU…',true);
+      option('',choices.noEcu?'No engine ECU':'ECU unknown');
+      if(!choices.noEcu)for(const c of choices.candidates)option(c.part,c.part+(c.verified?' · verified':' · candidate'));
+      const selected=car.selectedEcu??choices.auto;
+      select.value=needsChoice&&car.selectedEcu===undefined&&!choices.auto?'__choose__':selected;
+      select.disabled=choices.noEcu;
+      const candidate=choices.candidates.find(c=>c.part===selected);
+      const msg=choices.noEcu?'No engine ECU documented for this exact variant.':candidate?.verified?'Exact variant match documented. Tap approval remains separate.':candidate?'Candidate only. ECU-specific wiring stays locked.':select.value==='__choose__'?'Choose a candidate or ECU unknown. Other access routes stay available.':'ECU not verified. Diagnostic, dashboard, direct sensor and other module routes stay available.';
+      document.getElementById('ecuStatus').textContent=msg;
+      const loc=choices.details.find(x=>/ecu.*location|location.*ecu/i.test(x.Field));
+      const help=choices.details.find(x=>/ecu.*(?:label|confirm|check|photo)|(?:label|confirm|check|photo).*ecu/i.test(x.Field));
+      document.getElementById('ecuLocation').textContent=choices.noEcu?'':('Location: '+(loc?.Value||'Unknown. Check variant-specific factory documentation.')+(loc?.Value&&!SofiLinked.confirmed(loc.Status)?' · '+(loc.Status||'Unverified'):''));
+      document.getElementById('ecuCheck').textContent=choices.noEcu?'':(help?.Value||'Compare the ECU label part number with the candidates. If the label is not accessible, leave Unknown; don’t unplug the ECU.');
+      car.plugs=car.allPlugs.filter(p=>p.prov!=='blue'||(candidate&&selected===car.meta.ecu));
+    }
+    document.getElementById('ecuSelect').addEventListener('change',e=>{
+      const car=VEHICLES[state.vehicleId];if(!car)return;
+      car.selectedEcu=e.target.value;
+      state.selection=null;
+      showEcu(car);renderAll();
+    });
     function showCar(id) {
-      const panel = document.getElementById('linkedResearch');
       const r = VEHICLES[id];
-      panel.classList.toggle('hidden', !r?.linkedDb);
-      if (r?.linkedDb) SofiLinked.render(panel, SofiLinked.vehicle(r.linkedDb,r.meta));
-      else panel.replaceChildren();
+      const dialog = document.getElementById('researchDialog');
+      if (dialog.open) dialog.close();
+      document.getElementById('btnVehicleResearch').classList.toggle('hidden', !r?.linkedDb);
+      document.getElementById('linkedResearch').replaceChildren();
       state.vehicleId = id;
+      showEcu(r);
       state.selection = null;
       document.getElementById('vehicleSelect').value = id;
       document.getElementById('diagramArea').classList.toggle('hidden', !id);
@@ -1572,6 +1638,13 @@
       if (sp) { sp.open = !id; document.getElementById('setupSummary').textContent = id && VEHICLES[id] ? (VEHICLES[id].label || VEHICLES[id].name) : ''; }
       renderAll();
     }
+    document.getElementById('btnVehicleResearch').addEventListener('click', () => {
+      const car = VEHICLES[state.vehicleId];
+      if (!car?.linkedDb) return;
+      SofiLinked.render(document.getElementById('linkedResearch'), SofiLinked.vehicle(car.linkedDb,{...car.meta,ecu:car.selectedEcu??car.ecuChoices.auto}));
+      document.getElementById('researchDialog').showModal();
+    });
+    document.getElementById('btnCloseResearch').addEventListener('click', () => document.getElementById('researchDialog').close());
     document.getElementById('vehicleSelect').addEventListener('change', (e) => showCar(e.target.value));
     Object.keys(VEHICLES).forEach((k) => delete VEHICLES[k]); // start empty
     showCar('');
@@ -1721,6 +1794,9 @@
         if (!Object.keys(data).length) throw new Error('Empty database');
         if (current !== syncRequest) return;
         const selected = state.vehicleId;
+        const selectedEcu = VEHICLES[selected]?.selectedEcu;
+        if (selected && Object.hasOwn(data,selected) && selectedEcu !== undefined &&
+            (selectedEcu === '' || data[selected].ecuChoices.candidates.some(c=>c.part===selectedEcu))) data[selected].selectedEcu=selectedEcu;
         useVehicles(data);
         if (selected && Object.hasOwn(data,selected)) showCar(selected);
         lastSync = body;
