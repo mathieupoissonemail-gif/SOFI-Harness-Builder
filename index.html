@@ -1398,11 +1398,22 @@
       t.Engines = grids.Shared_Engines ? table(grids.Shared_Engines, 'Engine Code') : [];
       const out = {};
       t.Vehicles.forEach((car) => {
-        const code = car['Model Code'], ecu = car['ECU Part Number'], short = code.split(' ')[0];
-        const rows = t.Signals.filter((r) => {
+        const code = car['Model Code'], ecu = car['ECU Part Number'];
+        const knownEcu = t.Shared_ECUs.some(e => e['ECU Part Number'] === ecu && !/^unknown|^none/i.test(ecu));
+        const rows = t.Signals.filter(r => {
           const g = r['ECU Part Number / Model Group'] || '';
-          return (/^\d{5}-/.test(ecu) && g.includes(ecu)) || g.includes(short);
+          const ecuMatch = knownEcu && (g === ecu || g.startsWith(ecu + ' / '));
+          return g === code || (ecuMatch && r['Provenance Color'] === 'Blue');
         });
+        const links = grids.Vehicle_Diagnostic_Links ? table(grids.Vehicle_Diagnostic_Links, 'Model Code') : [];
+        const params = grids.Diagnostic_Parameters ? table(grids.Diagnostic_Parameters, 'Profile ID') : [];
+        const profiles = new Set(links.filter(l => l['Model Code'] === code).map(l => l['Profile ID']));
+        const candidates = params.filter(p => profiles.has(p['Profile ID']));
+        for (const p of candidates) {
+          rows.push({Signal:p['Signal definition'],Proof:'Unknown — candidate only', 'Tested on car':'No',
+            'Sensor Type / Wire Note':'Service '+p.Service+' PID '+p['Parameter ID']+' · '+p.Unit+' · verify responding module and supported PID bitmap',
+            'Tap Method / Connector':'Diagnostic profile; support unverified','Provenance Color':'Gray'});
+        }
         const pulse = [15, 16, 34, 35], analog = Array.from({ length: 16 }, (_, i) => 18 + i);
         const draftPin = (r) => {
           if (r['Provenance Color'] === 'Purple' || r['Provenance Color'] === 'Blue')
