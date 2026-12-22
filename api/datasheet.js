@@ -1,6 +1,227 @@
 
 const crypto = require('node:crypto');
 
+const schemaVersion = 'sofi-linked-v1';
+const columns = Object.freeze({
+  "Signals": [
+    "ECU Part Number / Model Group",
+    "Signal",
+    "Source",
+    "Proof",
+    "Tested on car",
+    "Tap Method / Connector",
+    "Sensor Type / Wire Note",
+    "Provenance Color",
+    "Tap Ease"
+  ],
+  "Shared_Connectors": [
+    "Toyota Part Number",
+    "Pins",
+    "Connector Family / Series",
+    "TE/Tyco Equivalent",
+    "Terminal Series",
+    "Primary Use / Location",
+    "Male/Header Mate Part Number",
+    "Notes"
+  ],
+  "Vehicles": [
+    "Model Code",
+    "Model",
+    "Engine Code",
+    "Gearbox Code",
+    "ECU Part Number",
+    "Wiring Harness Part Number",
+    "Diagnostics System",
+    "Connector",
+    "Make",
+    "Years",
+    "Fuel Type",
+    "Gearbox Type"
+  ],
+  "Diagnostic_Parameters": [
+    "Profile ID",
+    "Service",
+    "Parameter ID",
+    "Signal definition",
+    "Unit",
+    "Decoder status",
+    "Evidence reference"
+  ],
+  "Diagnostic_Profiles": [
+    "Profile ID",
+    "Family",
+    "Protocol",
+    "Connector",
+    "Scope",
+    "Verification status"
+  ],
+  "ECU_Pinouts": [
+    "ECU part number",
+    "Hardware variant",
+    "Connector ID",
+    "Cavity",
+    "Signal",
+    "Direction",
+    "Electrical specification",
+    "Evidence URL",
+    "Verification status"
+  ],
+  "Shared_ECUs": [
+    "ECU Part Number",
+    "Maker",
+    "Denso Number",
+    "Plug Sizes (pins)",
+    "Plug Type",
+    "Application",
+    "Wiring Harness Part Number",
+    "Status / Notes",
+    "Male/Header Mate Part Number",
+    "Terminal Series",
+    "Diagnostic Plug Mate"
+  ],
+  "Shared_Engines": [
+    "Engine Code",
+    "Fuel",
+    "Size (cc)",
+    "Air Intake",
+    "Layout",
+    "Notes"
+  ],
+  "Vehicle_Diagnostic_Links": [
+    "Model Code",
+    "Profile ID",
+    "Responding module",
+    "Support evidence",
+    "Verification status"
+  ],
+  "Connector_Catalogue": [
+    "Connector key",
+    "Manufacturer / standard",
+    "Housing part number",
+    "Family / series",
+    "Cavity count",
+    "Terminal series",
+    "Mating housing",
+    "Equivalent",
+    "Typical use",
+    "Keying / gender",
+    "Seal / lock",
+    "Evidence / notes",
+    "Verification status"
+  ],
+  "Cluster_Pinouts": [
+    "Cluster part number",
+    "Variant",
+    "Connector ID",
+    "Cavity",
+    "Signal",
+    "Electrical specification",
+    "Evidence URL",
+    "Verification status"
+  ],
+  "Sensor_Access_Routes": [
+    "Route ID",
+    "Instance ID",
+    "Route",
+    "Connector / access point",
+    "Connector location",
+    "Electrical / decoder notes",
+    "Protocol / PID",
+    "Proof",
+    "Evidence reference",
+    "Verification status"
+  ],
+  "Vehicle_Cluster_Links": [
+    "Model Code",
+    "Cluster part number",
+    "Variant",
+    "Evidence URL",
+    "Verification status"
+  ],
+  "Sensor_Instances": [
+    "Instance ID",
+    "Signal ID",
+    "Applicability key",
+    "Scope type",
+    "Physical location",
+    "Sensor part number",
+    "Evidence URL",
+    "Verification status"
+  ],
+  "Sensor_Catalogue": [
+    "Signal ID",
+    "Name",
+    "Value type",
+    "Unit",
+    "Classification",
+    "Scope"
+  ],
+  "Sensor_Wires": [
+    "Wire ID",
+    "Route ID",
+    "Wire function",
+    "Connector ID",
+    "Cavity",
+    "Base colour",
+    "Stripe colour",
+    "Other endpoint",
+    "Shield / pair",
+    "Electrical specification",
+    "Evidence URL",
+    "Verification status"
+  ],
+  "Splice_Connector_Rules": [
+    "Wire count",
+    "Fallback connector",
+    "Selection condition",
+    "Harness readiness"
+  ],
+  "Route_Connector_Links": [
+    "Route ID",
+    "Vehicle connector reference",
+    "Connector catalogue key",
+    "Physical location",
+    "Populated cavities",
+    "Harness readiness",
+    "Evidence reference",
+    "Verification status"
+  ],
+  "Platform_References": [
+    "Reference ID",
+    "Module / route",
+    "Connector",
+    "Cavity",
+    "Signal",
+    "Electrical / decoder notes",
+    "Evidence URL",
+    "Verification status"
+  ]
+});
+const required = ['Vehicles', 'Signals', 'Shared_ECUs', 'Shared_Connectors'];
+const syncTab = 'Web_Sync';
+
+function assertOK(response) {
+  if (!response.ok) throw new Error('Upstream request failed');
+  return response.json();
+}
+
+// Projection tabs contain only intentionally published data. Never request raw
+// source values. Header verification and PII pattern checks are additional
+// safeguards, not a substitute for a publication review and a safe join key.
+function safeCell(value) {
+  if (value == null) return '';
+  if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean')
+    throw new Error('Invalid published cell');
+  const cell = String(value);
+  if (cell.length > 2048 ||
+      /\b[A-HJ-NPR-Z0-9]{17}\b/i.test(cell) ||
+      /\b[^\s@]+@[^\s@]+\.[^\s@]+\b/.test(cell) ||
+      /\b(?:vin|plate|registration)\s*[:=]/i.test(cell) ||
+      /(?:-----BEGIN .*PRIVATE KEY-----|docs\.google\.com\/spreadsheets|drive\.google\.com)/i.test(cell))
+    throw new Error('Unsafe published cell');
+  return cell;
+}
+
 module.exports = async function (req, res) {
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -18,7 +239,7 @@ module.exports = async function (req, res) {
   const hash = value => crypto.createHash('sha256')
     .update(value).digest();
 
-  const supplied = req.headers.authorization || '';
+  const supplied = typeof req.headers?.authorization === 'string' ? req.headers.authorization : '';
   const expected = 'Basic ' + Buffer.from(
     'sofi:' + password
   ).toString('base64');
@@ -35,6 +256,7 @@ module.exports = async function (req, res) {
       process.env.GOOGLE_SERVICE_ACCOUNT_JSON
     );
     const sheetId = process.env.GOOGLE_SHEET_ID;
+    if (!sheetId || !/^[\w-]+$/.test(sheetId)) throw new Error('Invalid spreadsheet ID');
     const now = Math.floor(Date.now() / 1000);
 
     const encode = obj => Buffer.from(
@@ -45,7 +267,7 @@ module.exports = async function (req, res) {
       alg: 'RS256', typ: 'JWT'
     }) + '.' + encode({
       iss: credentials.client_email,
-      scope: 'https://www.googleapis.com/auth/drive.readonly',
+      scope: 'https://www.googleapis.com/auth/spreadsheets.readonly',
       aud: 'https://oauth2.googleapis.com/token',
       iat: now,
       exp: now + 3600
@@ -74,29 +296,44 @@ module.exports = async function (req, res) {
 
     const token = await tokenResponse.json();
 
-    const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-
-    const response = await fetch(
-      'https://www.googleapis.com/drive/v3/files/' +
-      encodeURIComponent(sheetId) +
-      '/export?mimeType=' + encodeURIComponent(mime),
-      {
-        headers: {
-          Authorization: 'Bearer ' + token.access_token
-        }
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error('Export failed');
+    const base = 'https://sheets.googleapis.com/v4/spreadsheets/' +
+      encodeURIComponent(sheetId);
+    const auth = { headers: { Authorization: 'Bearer ' + token.access_token } };
+    const meta = await assertOK(await fetch(base + '?fields=sheets(properties(title))', auth));
+    const titles = new Set((meta.sheets || []).map(s => s.properties?.title));
+    if (!titles.has(syncTab) || required.some(name => !titles.has('Web_' + name))) {
+      return res.status(503).end('Reviewed web projection unavailable');
     }
-
-    res.setHeader('Content-Type', mime);
-    res.status(200).send(
-      Buffer.from(await response.arrayBuffer())
-    );
-
+    const grids = {};
+    const entries = Object.entries(columns).filter(([name]) => titles.has('Web_' + name));
+    const args = new URLSearchParams({valueRenderOption:'FORMATTED_VALUE'});
+    args.append('ranges', "'" + syncTab + "'!A1:B2");
+    for (const [name, fields] of entries) {
+      args.append('ranges', "'Web_" + name + "'!A1:" + String.fromCharCode(64 + fields.length) + '2001');
+    }
+    const response = await assertOK(await fetch(base + '/values:batchGet?' + args, auth));
+    const ranges = response.valueRanges;
+    if (!Array.isArray(ranges) || ranges.length !== entries.length + 1)
+      throw new Error('Incomplete projection');
+    const markerRows = ranges[0]?.values;
+    if (markerRows?.[0]?.[0] !== 'SOFI Web Projection' ||
+        markerRows?.[0]?.[1] !== 'Sync marker' ||
+        markerRows?.[1]?.[0] !== 'reviewed-v1') {
+      return res.status(503).end('Reviewed web projection unavailable');
+    }
+    const syncMarker = markerRows?.[1]?.[1] ?? '';
+    if (syncMarker && !/^test-[0-9]{8}-[a-f0-9]{6,16}$/.test(syncMarker))
+      throw new Error('Invalid sync marker');
+    entries.forEach(([name, fields], i) => {
+      const [header, ...rows] = ranges[i + 1]?.values || [];
+      if (!header || fields.some((field, k) => header[k] !== field) || rows.length >= 2000)
+        throw new Error('Bad header or truncated projection');
+      grids[name] = [fields, ...rows.filter(row => row.some(x => x != null && x !== '')).map(row => fields.map((_, k) => safeCell(row[k])))];
+    });
+    if (grids.Vehicles.length < 2) throw new Error('Empty web projection');
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    return res.status(200).send({ schemaVersion, synchronizedAt: new Date().toISOString(), vehicleCount: grids.Vehicles.length - 1, syncMarker: syncMarker || null, grids });
   } catch {
-    res.status(502).end('Database connection failed');
+    return res.status(502).end('Database connection failed');
   }
 };
