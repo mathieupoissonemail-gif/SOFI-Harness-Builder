@@ -1447,7 +1447,7 @@
           sizes.forEach((n) => {
             const pn = pnBySize[n];
             plugs.push(card(`ecuF${n}`, `ECU plug ${n}-pin · Female`, 'blue', [], {
-              partNumber: pn || 'Casing unknown', pinCount: n, cols: Math.ceil(n / 2), gender: 'Female', buildable: Boolean(pn),
+              partNumber: pn || 'Casing unknown', pinCount: n, cols: Math.ceil(n / 2), gender: 'Female', buildable: false,
               statusLabel: pn ? 'Casing known · signals per plug not in sheet' : `${n} pins known · casing part number not known` }));
             plugs.push(card(`ecuM${n}`, `ECU plug ${n}-pin · Male (car loom side)`, 'blue',
               [{ id: `${code}_pt${n}`.replace(/\W/g, '_'), label: `${n}-pin pass-through to car loom`, pin: null, blocked: true,
@@ -1463,7 +1463,7 @@
           if (list.length) plugs.push(card(col, title, prov, list, extra));
         };
         group('Green', 'green', 'Diagnostic plug signals', by('Green').some(([r]) => /J1962/.test(r['Tap Method / Connector']))
-          ? { partNumber: 'SAE J1962', pinCount: 16, layoutConfirmed: true, buildable: true, gender: 'Female', statusLabel: 'Standard OBD-II plug' } : {});
+          ? { partNumber: 'SAE J1962', pinCount: 16, layoutConfirmed: true, buildable: false, gender: 'Female', statusLabel: 'Standard OBD-II connector · vehicle wiring unverified' } : {});
         const PLUG_OF = { 'Engine speed': '90980-11392', 'Vehicle speed': '90980-11392', 'Check engine lamp': '90980-11392', 'Gear selector position': '90980-11392',
           'Coolant temperature': '90980-11391', 'Intake air temperature': '90980-11391', 'Fuel temperature': '90980-11391',
           'Boost pressure': '90980-11391', 'Throttle position': '90980-11391' };
