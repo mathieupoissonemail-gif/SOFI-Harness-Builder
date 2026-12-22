@@ -1166,9 +1166,11 @@
     }
 
     const POOLS = { ign: [3], can: [7, 8, 9, 10], diag: [11, 12, 13, 14], pulse: [15, 16, 34, 35], analog: Array.from({ length: 16 }, (_, i) => 18 + i) };
+    const restrictedSignal = s => /\b(?:airbag|srs|abs|esc|brakes?|braking|stability control|traction control|steering|immobilis[ez]er|pretensioner)\b|safety.critical/i.test((s.label||'')+' '+(s.detail||''));
     function signalNeeds(p, s) {
       const txt = `${s.label} ${s.detail} ${p.title}`.toLowerCase();
       const out = (type, pools, hint, title, extra = {}) => ({ type, pools, hint, title, ...extra });
+      if (s.blocked || restrictedSignal(s)) return out('blocked', [], 'Reference or restricted circuit · no tap', '', {skip:true});
       if (s.kind) return s.kind === 'pulse' ? out('pulse', ['pulse', 'analog'], 'Pulse input · 1 pin · GND assumed', 'Needs 1 pulse pin')
         : s.kind === 'switch' ? out('switch', ['analog', 'pulse'], 'On/off · 1 pin · GND assumed', 'Needs 1 analog or pulse pin')
         : out('analog', ['analog'], 'Analog sensor · 1 pin · GND assumed', 'Needs 1 analog pin');
@@ -1258,16 +1260,17 @@
     function saveSplices(all) { try { localStorage.setItem('sofiSplices', JSON.stringify(all)); } catch (e) { /* storage unavailable */ } }
     function applySplices() {
       const wires = loadWires()[state.vehicleId] || {};
-      getVehicle().plugs.forEach((p) => p.signals.forEach((s) => { if (wires[s.id] && !s.pin) { s.pin = wires[s.id]; s.wired = true; } }));
+      getVehicle().plugs.forEach((p) => p.signals.forEach((s) => { if (!s.blocked && !restrictedSignal(s) && wires[s.id] && !s.pin) { s.pin = wires[s.id]; s.wired = true; } }));
       syncTwins();
       const mine = loadSplices()[state.vehicleId] || {};
       getVehicle().plugs.forEach((p) => p.signals.forEach((s) => {
-        if (mine[s.id] && (!s.pin || s.splice)) { s.pin = mine[s.id]; s.splice = true; }
+        if (!s.blocked && !restrictedSignal(s) && mine[s.id] && (!s.pin || s.splice)) { s.pin = mine[s.id]; s.splice = true; }
       }));
       syncTwins();
     }
     function setSplice(plugId, sigId, pin) {
       const s = getVehicle().plugs.find((x) => x.id === plugId).signals.find((x) => x.id === sigId);
+      if (pin && (s.blocked || restrictedSignal(s))) { showToast('No tap: restricted or unverified circuit'); return; }
       const all = loadSplices();
       all[state.vehicleId] = all[state.vehicleId] || {};
       if (pin) { s.pin = pin; s.splice = true; all[state.vehicleId][sigId] = pin; showToast(`Spliced ${s.label} to SOFI pin ${pin}`); }

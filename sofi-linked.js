@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object') module.exports=api;else root.SofiLinked=api;})(globalThis,()=>{
 const t=v=>String(v??'').trim();
 const known=v=>!!t(v)&&!/^(unknown|none|not available|n\/a)(?:$|[\s(])/i.test(t(v));
-const confirmed=v=>/^(documented exact variant|verified \(on car\)|on.car verified|exact variant documented)$/i.test(t(v));
+const confirmed=v=>/^(documented exact variant|verified \(on car\)|on.car verified|exact variant documented|exact-variant documented|verified on vehicle)$/i.test(t(v));
 function table(g,key){const h=(g||[]).findIndex(r=>r.includes(key));return h<0?[]:g.slice(h+1).filter(r=>known(r[g[h].indexOf(key)])).map(r=>Object.fromEntries(g[h].map((k,i)=>[k,t(r[i])])));}
 const keys={Sensor_Catalogue:'Signal ID',Sensor_Instances:'Instance ID',Sensor_Access_Routes:'Route ID',Sensor_Wires:'Wire ID',Connector_Catalogue:'Connector key',Route_Connector_Links:'Route ID',Splice_Connector_Rules:'Wire count',Diagnostic_Profiles:'Profile ID',Diagnostic_Parameters:'Profile ID',Vehicle_Diagnostic_Links:'Model Code',ECU_Pinouts:'ECU part number',Cluster_Pinouts:'Cluster part number',Vehicle_Cluster_Links:'Model Code',Platform_References:'Reference ID',Shared_ECUs:'ECU Part Number',Shared_Engines:'Engine Code'};
 const parse=g=>Object.fromEntries(Object.entries(keys).map(([n,k])=>[n,table(g[n],k)]));
@@ -14,7 +14,7 @@ function belongs(i,code,ecu){
  }
  return /^(exact variant|vehicle|vehicle variant|variant|model code)$/i.test(scope)&&key===code;
 }
-function proposal(route,wires,links,rules){
+function proposal(route,wires,links,rules,instance={}){
  if(/safety.critical|prohibited|do not tap/i.test(Object.values(route).join(' ')))return 'No tap proposal: restricted circuit.';
  const documented=wires.some(w=>known(w['Wire function'])&&confirmed(w['Verification status']));
  const housings=links.filter(l=>known(l.info?.['Housing part number']));
@@ -22,8 +22,9 @@ function proposal(route,wires,links,rules){
  if(documented&&mate)return 'T-harness design candidate. Verify fit and protected read-only taps before use.';
  if(documented&&housings.length)return 'Connector design research: verify the compatible mate. No build approval.';
  if(documented){
- const count=t(route['Complete wire count']),status=t(route['Wire count verification']||route['Wire count verification status']);
- const rule=/^[1-9]\d*$/.test(count)&&confirmed(status)&&known(route['Wire count evidence']||route['Wire count evidence reference']||route['Evidence reference'])&&rules.find(r=>r['Wire count']===count);
+ const direct=route.Route==='DIRECT_SENSOR';
+ const count=t(direct&&instance['Documented complete wire count']),status=t(instance['Verification status']);
+ const rule=/^[1-9]\d*$/.test(count)&&confirmed(status)&&known(instance['Wire count evidence reference'])&&rules.find(r=>r['Wire count']===count);
  return rule?'Splice design candidate: '+rule['Fallback connector']+' branch capacity only. Individual taps still require approval.':'Splice design candidate. Complete sensor wire count unknown or no matching rule; no plug size recommended.';
  }
  return housings.length?'Connector design research only. Verify wiring before any tap.':'Wiring and connector unverified. No tap proposal.';
@@ -38,13 +39,13 @@ function vehicle(db,car){
  for(const route of db.Sensor_Access_Routes.filter(r=>r['Instance ID']===i['Instance ID'])){
  const wires=db.Sensor_Wires.filter(w=>w['Route ID']===route['Route ID']);
  const links=db.Route_Connector_Links.filter(l=>l['Route ID']===route['Route ID']).map(link=>({link,info:db.Connector_Catalogue.find(c=>c['Connector key']===link['Connector catalogue key'])}));
- if(!s.routes.some(x=>x.route['Route ID']===route['Route ID']))s.routes.push({route,wires,links,proposal:proposal(route,wires,links,db.Splice_Connector_Rules)});
+ if(!s.routes.some(x=>x.route['Route ID']===route['Route ID']))s.routes.push({route,wires,links,proposal:proposal(route,wires,links,db.Splice_Connector_Rules,i)});
  }
  groups.set(key,s);
  }
  const diagnostics=db.Vehicle_Diagnostic_Links.filter(l=>l['Model Code']===code).map(link=>({link,profile:db.Diagnostic_Profiles.find(p=>p['Profile ID']===link['Profile ID']),parameters:db.Diagnostic_Parameters.filter(p=>p['Profile ID']===link['Profile ID'])}));
  const cluster=db.Vehicle_Cluster_Links.filter(l=>l['Model Code']===code).map(link=>({link,pins:db.Cluster_Pinouts.filter(p=>known(link['Cluster part number'])&&p['Cluster part number']===link['Cluster part number']&&p.Variant===link.Variant)}));
- return {signals:[...groups.values()],diagnostics,cluster,ecu:db.Shared_ECUs.find(e=>known(ecu)&&e['ECU Part Number']===ecu),engine:db.Shared_Engines.find(e=>e['Engine Code']===car.engine),ecuPins:db.ECU_Pinouts.filter(e=>known(ecu)&&e['ECU part number']===ecu),references:db.Platform_References.filter(r=>r['Model Code']===code)};
+ return {signals:[...groups.values()],diagnostics,cluster,ecu:db.Shared_ECUs.find(e=>known(ecu)&&e['ECU Part Number']===ecu),engine:db.Shared_Engines.find(e=>e['Engine Code']===car.engine),ecuPins:db.ECU_Pinouts.filter(e=>known(ecu)&&e['ECU part number']===ecu),references:db.Platform_References.filter(r=>r['Model Code']===code || (r['Reference ID']==='BR9_REFERENCE_JDM_2010' && ['BR9A569','BR9 (JDM Spec)'].includes(code)))};
 }
 function render(node,v){
  node.replaceChildren();
@@ -63,7 +64,7 @@ function render(node,v){
  for(const x of v.diagnostics){const d=details(node,'Diagnostic candidates: '+x.link['Profile ID']);row(d,x.profile);row(d,x.link);for(const p of x.parameters)row(d,p);}
  for(const x of v.cluster){const d=details(node,'Dashboard cluster documentation');row(d,x.link);for(const p of x.pins)row(d,p);}
  if(v.ecuPins.length){const d=details(node,'ECU pinout references (not tap approval)');for(const p of v.ecuPins)row(d,p);}
- if(v.references.length){const d=details(node,'Other platform references');for(const p of v.references)row(d,p);}
+ if(v.references.length){const d=details(node,'Platform references (not verified for this variant)');for(const p of v.references)row(d,p);}
 }
 return {parse,vehicle,proposal,render};
 });
