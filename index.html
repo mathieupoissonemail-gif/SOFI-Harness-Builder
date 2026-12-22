@@ -17,13 +17,10 @@
       darkMode: 'class',
       theme: {
         extend: {
+          colors: {slate:{950:'#102d4a',900:'#173b60',800:'#214b76',700:'#37658e',600:'#577a9d',500:'#a0b9d0',400:'#afcae4',300:'#cbdef0',200:'#e4f1fc',100:'#f4faff'},wsBg:'#204974',wsCard:'#214b76'},
           fontFamily: {
             sans: ['Inter', 'system-ui', 'sans-serif'],
             mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
-          },
-          colors: {
-            wsBg: '#0f172a',
-            wsCard: '#1e293b',
           },
         },
       },
@@ -31,11 +28,14 @@
   </script>
   <style>
     body {
-      background-color: #0f172a;
-      color: #f1f5f9;
+      background-color: #204974;
+      color: #f4faff;
       background-image:
-        radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.08) 1px, transparent 0);
-      background-size: 24px 24px;
+        linear-gradient(rgba(180,219,255,.09) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(180,219,255,.09) 1px,transparent 1px),
+        linear-gradient(rgba(180,219,255,.08) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(180,219,255,.08) 1px,transparent 1px);
+      background-size: 20px 20px,20px 20px,100px 100px,100px 100px;
     }
 
     /* Clean workshop scrollbars */
@@ -90,7 +90,36 @@
     .capturing #diagramStage,.capturing #legendCard{width:1100px!important;min-width:1100px!important}
     @page{margin:8mm}
     @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}header,#setupPanel,#btnAddSensor{display:none!important}}
-  :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#0f172a}
+  :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#204974}
+    /* Phone workflow: vertically stack both harness sides; desktop keeps the wiring canvas. */
+    #mobileHarnessNav { display: none; }
+    [role=tabpanel][hidden] { display:none!important; }
+    [role=tabpanel] { width: 100%; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+    #contributionFile { display:block; max-width:100%; min-width:0; }
+    [role=tab][aria-selected=true] { border-color:#38bdf8; background:#075985; }
+    @media screen and (max-width: 767px) {
+      body:not(.capturing) header { position: relative; }
+      body:not(.capturing) header .headerSpacer { display: none; }
+      body:not(.capturing) .mobileTools { margin-left: auto; }
+      body:not(.capturing) #menuPanel { width: min(16rem, calc(100vw - 2rem)); }
+      body:not(.capturing) #mobileHarnessNav { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
+      body:not(.capturing) #diagramArea { overflow: visible; }
+      body:not(.capturing) #diagramStage { display: grid; grid-template-columns: minmax(0,1fr); width: 100%; min-width: 0; gap: 1.25rem; }
+      body:not(.capturing) #diagramStage > section { min-width: 0; padding-inline: 0; }
+      body:not(.capturing) #wireSvg, body:not(.capturing) #wireBundleHeading { display: none; }
+      body:not(.capturing) #sofiPanel { position: relative; top: auto; }
+      body:not(.capturing) #sofiPinList { max-height: none; overflow: visible; }
+      body:not(.capturing) #carFilters > * { min-width: 0; }
+      #carFilters select, #vehicleSelect, #ecuSelect { max-width: 100%; min-height: 44px; }
+      #ecuSelect { display: block; width: 100%; margin: .35rem 0 0; }
+      #menuPanel :is(a,button,label), #mobileHarnessNav a, #downloadBlankVehicle { min-height: 44px; }
+      #setupSummary, #ecuChooser, #inspectorContent { overflow-wrap: anywhere; }
+      #newSensorName { min-width: 0; width: 100%; flex-basis: 100%; }
+      #leftPlugColumn [data-sig-id], #sofiPinList .sofi-row { min-height: 44px; }
+      #inspectorBar { left: .5rem; right: .5rem; bottom: max(.5rem, env(safe-area-inset-bottom)); }
+      #inspectorContent { max-height: 45dvh; overflow: auto; }
+      #vehiclePorts, #sofiPanel { scroll-margin-top: 1rem; }
+    }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -116,7 +145,7 @@
           </div>
           <div>
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">
-              SOFI — Visual Left-to-Right Harness Builder
+              SOFI Harness Builder
             </h1>
             <p class="text-[11px] text-slate-400">
               Car-side plugs → wires → universal 40-pin
@@ -125,12 +154,12 @@
         </div>
 
         <!-- Vehicle Dropdown -->
-        <div class="flex-1 min-w-[260px] max-w-xl">
+        <div class="headerSpacer flex-1 min-w-[260px] max-w-xl">
           
         </div>
 
         <!-- Controls -->
-        <div class="relative flex items-center gap-2">
+        <div class="mobileTools relative flex items-center gap-2">
           <button id="btnClearSelection" type="button" class="hidden px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-200 text-xs font-medium transition">Clear highlight</button>
           <button id="btnMenu" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false" class="w-10 h-10 inline-flex items-center justify-center rounded-xl bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-200 transition">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
@@ -153,6 +182,7 @@
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
               Load a different datasheet…
             </label>
+            <a href="/downloads/SOFI-Blank-Vehicle-Research.xlsx" download class="flex items-center px-3 py-2.5 rounded-xl hover:bg-slate-700 text-xs font-medium text-slate-100">Download blank vehicle datasheet</a>
             <input id="sheetFile" type="file" accept=".xlsx" class="hidden">
             <div class="px-3 pt-2 mt-1 border-t border-slate-700 text-[10px] text-slate-500">SOFI Harness Builder · version 0.25</div>
           </div>
@@ -166,6 +196,37 @@
        MAIN 3-COLUMN LEFT-TO-RIGHT CANVAS
        ===================================================================== -->
   <main class="flex-1 max-w-[1680px] w-full mx-auto px-4 sm:px-6 py-5 pb-32">
+    <nav class="grid grid-cols-3 gap-2 mb-4" role="tablist" aria-label="SOFI tools">
+      <button id="tabHarness" role="tab" aria-selected="true" aria-controls="panelHarness" class="min-h-11 rounded-lg border border-slate-600 bg-slate-800 px-2 py-2 text-sm">Harness</button>
+      <button id="tabResearch" role="tab" aria-selected="false" aria-controls="panelResearch" tabindex="-1" class="min-h-11 rounded-lg border border-slate-600 bg-slate-800 px-2 py-2 text-sm">Research</button>
+      <button id="tabSubmit" role="tab" aria-selected="false" aria-controls="panelSubmit" tabindex="-1" class="min-h-11 rounded-lg border border-slate-600 bg-slate-800 px-2 py-2 text-sm">Submit data</button>
+    </nav>
+    <section id="panelResearch" role="tabpanel" aria-labelledby="tabResearch" hidden class="rounded-xl border border-slate-700 p-4">
+      <h2 class="font-bold">Research my car</h2>
+      <p class="mt-2 text-sm text-slate-300">Use the blank workbook and, if you like, take the research prompt to your own AI. This site does not identify a vehicle from a photo.</p>
+      <a href="/downloads/SOFI-Blank-Vehicle-Research.xlsx" download class="mt-3 inline-flex items-center rounded border border-sky-500/50 px-3 py-2 min-h-11 text-sm">Download blank vehicle datasheet</a>
+      <label for="researchPrompt" class="mt-4 block text-sm font-semibold">Four-stage research prompt</label>
+      <textarea id="researchPrompt" readonly rows="8" class="mt-2 w-full rounded border border-slate-600 bg-slate-900 p-3 text-sm">Research my car using the SOFI blank vehicle workbook. Do not use full VINs, plates, names or contact details.
+1. Confirm exact market, model code, engine, gearbox and ECU; list separate diagnostic, ECU harness, dashboard and other factory access locations. Ask for missing facts one at a time.
+2. For each location, document factory-fitted sensors and readings. Separate confirmed exact fitment, candidates and unknowns, with source links or manual page references.
+3. Document signal-to-connector and cavity relationships only where supported by exact evidence. Separate protocol/read IDs from individual wires. No wiring approval, tuning, writes or safety-critical taps.
+4. Return a completed workbook or JSON with a vehicles array, findings array, and unknowns array. Include evidence and status per finding. Show each completed stage and ask before advancing. Never invent unknown values.</textarea>
+      <button id="copyResearchPrompt" type="button" class="mt-2 rounded border border-slate-600 px-3 py-2 min-h-11 text-sm">Copy prompt</button>
+      <span id="copyResearchStatus" role="status" class="ml-2 text-sm"></span>
+    </section>
+    <section id="panelSubmit" role="tabpanel" aria-labelledby="tabSubmit" hidden class="rounded-xl border border-slate-700 p-4">
+      <h2 class="font-bold">Prepare vehicle data for review</h2>
+      <p class="mt-2 text-sm text-slate-300">Choose your completed XLSX or JSON. It stays on this device. Export a review package; exporting doesn’t send it or update the SOFI database.</p>
+      <label for="contributionFile" class="mt-4 block text-sm font-semibold">Vehicle research file</label>
+      <input id="contributionFile" type="file" accept=".xlsx,.json" class="mt-2 w-full min-h-11 text-sm">
+      <p id="contributionStatus" role="status" class="my-3 text-sm text-slate-200"></p>
+      <ul id="contributionFindings" class="text-sm list-disc pl-5 text-slate-300 break-words"></ul>
+      <button id="exportContribution" type="button" disabled class="mt-3 rounded border border-slate-600 px-3 py-2 min-h-11 text-sm disabled:opacity-50">Export review package</button>
+      <button id="sendContribution" type="button" disabled class="mt-3 rounded border border-sky-500 px-3 py-2 min-h-11 text-sm disabled:opacity-50">Send for review</button>
+      <p class="mt-2 text-xs text-slate-300">Send only a technical summary. No VIN, registration, personal info or attachments. A receipt confirms delivery to the review queue, not acceptance.</p>
+    </section>
+    <div id="panelHarness" role="tabpanel" aria-labelledby="tabHarness">
+
     <!-- Optional Vehicle Banner (e.g. BR9 CAN/SSM notes, KP61 No OBD / No ECU) -->
     <details id="setupPanel" open class="mb-4 rounded-2xl bg-slate-800/60 border border-slate-700">
       <summary class="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-slate-100 flex items-center justify-between gap-3">
@@ -177,6 +238,8 @@
           <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Step 1 · Datasheet</h2>
           <div id="sheetStatus" class="text-slate-300" role="status">Loading datasheet…</div>
           <button type="button" id="refreshDatabase" class="mt-2 rounded border border-slate-600 px-3 py-2">Refresh database</button>
+          <a id="downloadBlankVehicle" href="/downloads/SOFI-Blank-Vehicle-Research.xlsx" download class="mt-2 inline-flex items-center rounded border border-sky-500/50 bg-sky-900/30 px-3 py-2 text-sky-100">Download blank vehicle datasheet</a>
+          <p class="mt-2 text-slate-400">Research your own car offline. Blank worksheet only; no existing vehicle data.</p>
         </div>
         <div>
           <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Step 2 · Choose your car</h2>
@@ -207,6 +270,10 @@
 
     <!-- Scrollable Canvas Wrapper for Smaller Screens -->
     <div id="diagramArea" class="hidden overflow-x-auto min-[1160px]:overflow-visible pb-4">
+      <nav id="mobileHarnessNav" aria-label="Harness sections">
+        <a href="#vehiclePorts" class="inline-flex items-center rounded border border-slate-600 bg-slate-800 px-3 text-sm">Vehicle plugs</a>
+        <a href="#sofiPanel" class="inline-flex items-center rounded border border-slate-600 bg-slate-800 px-3 text-sm">SOFI pins</a>
+      </nav>
       <div
         id="diagramStage"
         class="relative min-w-[1060px] grid grid-cols-[minmax(380px,430px)_1fr_minmax(320px,360px)] gap-0 items-start"
@@ -215,7 +282,7 @@
         <svg id="wireSvg" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
 
         <!-- LEFT COLUMN: Car Side — Physical Plugs -->
-        <section class="relative z-20 flex flex-col gap-3 pr-2">
+        <section id="vehiclePorts" class="relative z-20 flex flex-col gap-3 pr-2">
           <div class="flex items-center justify-between px-1 mb-1">
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">
               1. Car Side — Physical Plugs
@@ -234,7 +301,7 @@
         </section>
 
         <!-- MIDDLE COLUMN: Visual Header Spacer (wires draw across here via SVG) -->
-        <section class="pointer-events-none flex flex-col items-center pt-1">
+        <section id="wireBundleHeading" class="pointer-events-none flex flex-col items-center pt-1">
           <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
             2. Wire Bundle
           </span>
@@ -251,7 +318,7 @@
             </h2>
             <span id="pinUsedBadge" class="text-[11px] font-mono text-slate-400"></span>
           </div>
-          <div class="rounded-2xl bg-[#1e293b] border-2 border-slate-600 shadow-2xl overflow-hidden">
+          <div class="rounded-2xl bg-[#214b76] border-2 border-slate-600 shadow-2xl overflow-hidden">
             <!-- Top Connector Header -->
             <div class="bg-slate-800/95 border-b border-slate-700 px-3 py-2.5 flex items-center justify-between">
               <div class="flex items-center gap-2">
@@ -296,6 +363,7 @@
         </div>
       </div>
     </section>
+    </div>
   </main>
 
   <!-- =====================================================================
@@ -309,6 +377,7 @@
   <div id="toast" class="fixed top-20 right-5 z-50 hidden"></div>
 
   <script src="./sofi-linked.js"></script>
+  <script src="./sofi-contribute.js" defer></script>
   <script>
     // =========================================================================
     // 1. COLOR & PROVENANCE CONSTANTS
@@ -846,7 +915,7 @@
           return `
             <article
               data-plug-id="${p.id}"
-              class="plug-card rounded-2xl bg-[#1e293b] border-2 ${borderStyle} overflow-hidden shadow-lg cursor-pointer transition ${isCardActive ? 'active-card' : ''} ${isCardDimmed ? 'dim-card' : ''}"
+              class="plug-card rounded-2xl bg-[#214b76] border-2 ${borderStyle} overflow-hidden shadow-lg cursor-pointer transition ${isCardActive ? 'active-card' : ''} ${isCardDimmed ? 'dim-card' : ''}"
             >
               <div class="px-3 py-2 ${meta.bg} border-b border-slate-700/80 flex items-start justify-between gap-2">
                 <div class="min-w-0">
