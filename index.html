@@ -1522,7 +1522,7 @@
         if (knownEcu) addReference('ecuRef','ECU pinout reference','blue',pinRecords.filter(q=>q['ECU part number']===ecu),'Connector ID');
         addReference('clusterRef','Dashboard pinout reference','yellow',clusterRecords.filter(q=>q['Cluster part number'] && !/^unknown/i.test(q['Cluster part number']) && clusterLinks.some(l=>l['Cluster part number']===q['Cluster part number'] && l.Variant===q.Variant)),'Connector ID');
         // BR9 platform research is visible as reference, never as verified fitment.
-        if (car.Make.toLowerCase()==='subaru' && /^BR9(?:\\b|A)/.test(code)) {
+        if (['BR9A569','BR9 (JDM Spec, Plate MBY696)','BR9 (JF1BR9L92CG123259)','BR9 (JF2BR9K95AG002892)'].includes(code)) {
           const refs=readOptional('Platform_References','Reference ID').filter(q=>q['Reference ID']==='BR9_REFERENCE_JDM_2010');
           for (const route of new Set(refs.map(q=>q['Module / route']))) {
             addReference('platform_'+route,route.replaceAll('_',' ')+' · platform research','gray',refs.filter(q=>q['Module / route']===route),'Connector');
