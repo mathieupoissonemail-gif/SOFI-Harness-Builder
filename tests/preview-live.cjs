@@ -6,6 +6,7 @@ try {
   if (!key.client_email || !key.private_key) throw Error();
   crypto.createPrivateKey(key.private_key);
   diagnostic("KEY OK");
+  if (/^[a-z][a-z0-9-]{4,29}$/.test(key.project_id || "")) diagnostic("PROJECT "+key.project_id);
 } catch { diagnostic("KEY INVALID"); }
 diagnostic(/^[\w-]+$/.test(process.env.GOOGLE_SHEET_ID || "") ? "SHEET ID FORMAT OK" : "SHEET ID INVALID");
 const actualFetch = globalThis.fetch;
@@ -20,6 +21,8 @@ globalThis.fetch = async (input, init) => {
       try {
         const payload = await response.clone().json();
         const e = payload.error;
+        const consumer = (e?.details || []).find(x => typeof x?.metadata?.consumer === "string")?.metadata?.consumer;
+        if (/^projects\/[0-9]{6,20}$/.test(consumer || "")) diagnostic("CONSUMER "+ consumer.slice(9));
         const candidates = typeof e === "string" ? [e] : [...(e?.details || []).map(x=>x.reason), e?.status];
         reason = candidates.find(x=>allowed.has(x)) || "";
       } catch {}
