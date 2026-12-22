@@ -1409,13 +1409,15 @@
             'KP61':'KP61 / 1984 Starlet 4K-C',
             'BR9 (JDM Spec, Plate MBY696)':'Subaru Outback BR9 (MBY696)'
           };
-          return g === code || g === legacy[code] || (ecuMatch && r['Provenance Color'] === 'Blue');
+          const hiluxGroup = ['Y-KZN130W-GKPQT','KZN130G-GJPGT','KZN130G-GKPGT','KZN130W-GJPQT'].includes(code) && g === '89661-3D100 / KZN130 Auto Group';
+          return g === code || g === legacy[code] || hiluxGroup || (ecuMatch && r['Provenance Color'] === 'Blue');
         });
         const links = grids.Vehicle_Diagnostic_Links ? table(grids.Vehicle_Diagnostic_Links, 'Model Code') : [];
         const params = grids.Diagnostic_Parameters ? table(grids.Diagnostic_Parameters, 'Profile ID') : [];
         const profiles = new Set(links.filter(l => l['Model Code'] === code).map(l => l['Profile ID']));
         const candidates = params.filter(p => profiles.has(p['Profile ID']));
         for (const p of candidates) {
+          if (rows.some(r => r.Signal.toLowerCase() === p['Signal definition'].toLowerCase() && (r['Source'] === 'Diagnostic plug' || r['Provenance Color'] === 'Gray'))) continue;
           rows.push({Signal:p['Signal definition'],Proof:'Unknown — candidate only', 'Tested on car':'No',
             'Sensor Type / Wire Note':'Service '+p.Service+' PID '+p['Parameter ID']+' · '+p.Unit+' · verify responding module and supported PID bitmap',
             'Tap Method / Connector':'Diagnostic profile; support unverified','Provenance Color':'Gray'});
