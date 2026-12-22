@@ -1435,6 +1435,17 @@
           prov, gender: '', pinCount: 0, cols: 8, partNumber: 'Plug unknown', buildable: false, statusLabel: 'Plug not confirmed', signals, ...extra });
         const plugs = [];
         const ecuRow = t.Shared_ECUs.find((e) => e['ECU Part Number'] === ecu);
+        if (knownEcu) {
+          plugs.push(card('ecuIdentity','ECU · '+ecu,'blue',[],{
+            partNumber:ecu, subtitle:ecuRow['Denso Number'] || ecuRow.Maker || 'ECU catalogue',
+            statusLabel:'ECU catalogue match · connector and pinout verification separate'
+          }));
+        } else {
+          plugs.push(card('ecuIdentity','ECU · identification required','blue',[],{
+            statusLabel:'Provide ECU label photo or part number'
+          }));
+        }
+
         if (ecuRow) {
           const known = (v) => v && !/^unknown/i.test(v);
           const pnBySize = {};
