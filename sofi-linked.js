@@ -4,8 +4,43 @@ const t=v=>String(v??'').trim();
 const known=v=>!!t(v)&&!/^(unknown|none|not available|n\/a)(?:$|[\s(])/i.test(t(v));
 const confirmed=v=>/^(documented exact variant|verified \(on car\)|on.car verified|exact variant documented|exact-variant documented|verified on vehicle)$/i.test(t(v));
 function table(g,key){const h=(g||[]).findIndex(r=>r.includes(key));return h<0?[]:g.slice(h+1).filter(r=>known(r[g[h].indexOf(key)])).map(r=>Object.fromEntries(g[h].map((k,i)=>[k,t(r[i])])));}
-const keys={Vehicle_ECU_Candidates:'Vehicle key',Vehicle_Research_Details:'Vehicle key',Sensor_Catalogue:'Signal ID',Sensor_Instances:'Instance ID',Sensor_Access_Routes:'Route ID',Sensor_Wires:'Wire ID',Connector_Catalogue:'Connector key',Route_Connector_Links:'Route ID',Splice_Connector_Rules:'Wire count',Diagnostic_Profiles:'Profile ID',Diagnostic_Parameters:'Profile ID',Vehicle_Diagnostic_Links:'Model Code',ECU_Pinouts:'ECU part number',Cluster_Pinouts:'Cluster part number',Vehicle_Cluster_Links:'Model Code',Platform_References:'Reference ID',Shared_ECUs:'ECU Part Number',Shared_Engines:'Engine Code'};
-const parse=g=>Object.fromEntries(Object.entries(keys).map(([n,k])=>[n,table(g[n],k)]));
+const keys={Vehicle_ECU_Candidates:'Vehicle key',Vehicle_Research_Details:'Vehicle key',Sensor_Catalogue:'Signal ID',Sensor_Instances:'Instance ID',Sensor_Access_Routes:'Route ID',Sensor_Wires:'Wire ID',Connector_Catalogue:'Connector key',Route_Connector_Links:'Route ID',Splice_Connector_Rules:'Wire count',Diagnostic_Profiles:'Profile ID',Diagnostic_Parameters:'Profile ID',Vehicle_Diagnostic_Links:'Model Code',ECU_Pinouts:'ECU part number',Cluster_Pinouts:'Cluster part number',Vehicle_Cluster_Links:'Model Code',Platform_References:'Reference ID',Sensor_Pinouts:'Sensor part number',Diagnostic_Port_Pinouts:'Diagnostic connector key',Shared_ECUs:'ECU Part Number',Shared_Engines:'Engine Code'};
+const parse=g=>Object.fromEntries(Object.entries(keys).map(([n,k])=>{
+ const h=(g[n]||[]).find(r=>r.includes(k))||[];
+ return [n,table(g[n],n==='Cluster_Pinouts'&&h.includes('Shared pin key')?'Shared pin key':k)];
+}));
+const sharedTables=['ECU_Pinouts','Sensor_Pinouts','Diagnostic_Port_Pinouts','Cluster_Pinouts','Platform_References'];
+const rawTypes=new Set(['analog','pulse','switch','digital','can','communication','diagnostic','power','return']);
+const cache=new WeakMap();
+function sharedIndex(db){
+ if(cache.has(db))return cache.get(db);
+ const index=new Map();
+ for(const name of sharedTables)for(const r of db[name]||[]){
+  const key=t(r['Shared pin key']);if(!known(key))continue;
+  if(index.has(key))index.set(key,null);else index.set(key,{table:name,row:r});
+ }
+ cache.set(db,index);return index;
+}
+function resolveWire(db,w,route,instance,car,links=[]){
+ const type=t(w['Signal type']),key=t(w['Shared pin key']);
+ if(type.toLowerCase()!=='inherited')return w;
+ const raw={...w,'Local signal type':type,'Signal type':'Unknown','Shared pin status':'Unresolved shared pin link'};
+ const match=sharedIndex(db).get(key);if(!match)return raw;
+ const {table,row:r}=match;
+ const sharedConnector=t(r['Connector ID']||r.Connector);
+ if(!known(sharedConnector)||!known(w['Connector ID'])||sharedConnector!==t(w['Connector ID'])||t(r.Cavity)!==t(w.Cavity)||t(r.Signal)!==t(w['Wire function']))return raw;
+ const inherited=t(r['Signal type']).toLowerCase();
+ if(!rawTypes.has(inherited))return {...raw,'Shared pin status':'Source signal type unknown'};
+ const family=t(route.Route),ecu=t(car.ecu),code=t(car.code);
+ let applicable=false;
+ if(table==='ECU_Pinouts')applicable=family==='ECU_HARNESS'&&known(ecu)&&r['ECU part number']===ecu;
+ if(table==='Sensor_Pinouts')applicable=family==='DIRECT_SENSOR'&&known(instance['Sensor part number'])&&r['Sensor part number']===instance['Sensor part number'];
+ if(table==='Diagnostic_Port_Pinouts')applicable=family==='DIAGNOSTIC_PORT'&&links.some(x=>x.link['Connector catalogue key']===r['Diagnostic connector key']&&confirmed(x.link['Verification status']));
+ if(table==='Cluster_Pinouts')applicable=family==='DASHBOARD_CLUSTER'&&(db.Vehicle_Cluster_Links||[]).some(link=>link['Model Code']===code&&known(link['Cluster part number'])&&link['Cluster part number']===r['Cluster part number']&&link.Variant===r.Variant&&confirmed(link['Verification status']));
+ const exact=applicable&&confirmed(r['Verification status'])&&known(r['Evidence URL'])&&confirmed(w['Verification status']);
+ // A platform reference or any non-exact link can inform display, but can never inherit exact electrical readiness.
+ return {...w,'Local signal type':type,'Signal type':inherited,'Shared pin source':table,'Shared pin status':r['Verification status']||'Unknown','Wire source status':w['Verification status'],'Verification status':exact?w['Verification status']:'Reference only; inherited type is not an exact electrical route'};
+}
 function ecuOptions(db,code,listed){
  const records=(db.Vehicle_ECU_Candidates||[]).filter(r=>r['Vehicle key']===code);
  const details=(db.Vehicle_Research_Details||[]).filter(r=>r['Vehicle key']===code);
@@ -53,15 +88,19 @@ function vehicle(db,car){
  const key=i['Scope type']==='Legacy group'?'legacy:'+i['Signal ID']:i['Instance ID'];
  const s=groups.get(key)||{instance:i,definition:db.Sensor_Catalogue.find(d=>d['Signal ID']===i['Signal ID']),routes:[]};
  for(const route of db.Sensor_Access_Routes.filter(r=>r['Instance ID']===i['Instance ID'])){
- const wires=db.Sensor_Wires.filter(w=>w['Route ID']===route['Route ID']);
  const links=db.Route_Connector_Links.filter(l=>l['Route ID']===route['Route ID']).map(link=>({link,info:db.Connector_Catalogue.find(c=>c['Connector key']===link['Connector catalogue key'])}));
+ const wires=db.Sensor_Wires.filter(w=>w['Route ID']===route['Route ID']).map(w=>resolveWire(db,w,route,i,car,links));
  if(!s.routes.some(x=>x.route['Route ID']===route['Route ID']))s.routes.push({route,wires,links,proposal:proposal(route,wires,links,db.Splice_Connector_Rules,i)});
  }
  groups.set(key,s);
  }
  const diagnostics=db.Vehicle_Diagnostic_Links.filter(l=>l['Model Code']===code).map(link=>({link,profile:db.Diagnostic_Profiles.find(p=>p['Profile ID']===link['Profile ID']),parameters:db.Diagnostic_Parameters.filter(p=>p['Profile ID']===link['Profile ID'])}));
  const cluster=db.Vehicle_Cluster_Links.filter(l=>l['Model Code']===code).map(link=>({link,pins:db.Cluster_Pinouts.filter(p=>known(link['Cluster part number'])&&p['Cluster part number']===link['Cluster part number']&&p.Variant===link.Variant)}));
- return {researchDetails,signals:[...groups.values()],diagnostics,cluster,ecu:db.Shared_ECUs.find(e=>known(ecu)&&e['ECU Part Number']===ecu),engine:db.Shared_Engines.find(e=>e['Engine Code']===car.engine),ecuPins:db.ECU_Pinouts.filter(e=>known(ecu)&&e['ECU part number']===ecu),references:db.Platform_References.filter(r=>r['Model Code']===code || (r['Reference ID']==='BR9_REFERENCE_JDM_2010' && ['BR9A569','BR9 (JDM Spec)'].includes(code)))};
+ const sensorParts=new Set(chosen.map(i=>i['Sensor part number']).filter(known));
+ const diagnosticKeys=new Set([...groups.values()].flatMap(s=>s.routes.filter(q=>q.route.Route==='DIAGNOSTIC_PORT').flatMap(q=>q.links.map(l=>l.link['Connector catalogue key']))).filter(known));
+ const sensorPins=(db.Sensor_Pinouts||[]).filter(r=>sensorParts.has(r['Sensor part number']));
+ const diagnosticPins=(db.Diagnostic_Port_Pinouts||[]).filter(r=>diagnosticKeys.has(r['Diagnostic connector key']));
+ return {researchDetails,signals:[...groups.values()],diagnostics,cluster,sensorPins,diagnosticPins,ecu:db.Shared_ECUs.find(e=>known(ecu)&&e['ECU Part Number']===ecu),engine:db.Shared_Engines.find(e=>e['Engine Code']===car.engine),ecuPins:db.ECU_Pinouts.filter(e=>known(ecu)&&e['ECU part number']===ecu),references:db.Platform_References.filter(r=>r['Model Code']===code || (r['Reference ID']==='BR9_REFERENCE_JDM_2010' && ['BR9A569','BR9 (JDM Spec)'].includes(code)))};
 }
 function render(node,v){
  node.replaceChildren();
@@ -81,7 +120,9 @@ function render(node,v){
  for(const x of v.diagnostics){const d=details(node,'Diagnostic candidates: '+x.link['Profile ID']);row(d,x.profile);row(d,x.link);for(const p of x.parameters)row(d,p);}
  for(const x of v.cluster){const d=details(node,'Dashboard cluster documentation');row(d,x.link);for(const p of x.pins)row(d,p);}
  if(v.ecuPins.length){const d=details(node,'ECU pinout references (not tap approval)');for(const p of v.ecuPins)row(d,p);}
+ if(v.sensorPins?.length){const d=details(node,'Shared sensor-part pinouts (match installed part; not tap approval)');for(const p of v.sensorPins)row(d,p);}
+ if(v.diagnosticPins?.length){const d=details(node,'Shared diagnostic port physical pins (protocol separate)');for(const p of v.diagnosticPins)row(d,p);}
  if(v.references.length){const d=details(node,'Platform references (not verified for this variant)');for(const p of v.references)row(d,p);}
 }
-return {parse,vehicle,proposal,render,ecuOptions,confirmed};
+return {parse,vehicle,proposal,render,ecuOptions,confirmed,resolveWire,sharedIndex};
 });

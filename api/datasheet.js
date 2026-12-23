@@ -3,6 +3,8 @@ const crypto = require('node:crypto');
 
 const schemaVersion = 'sofi-linked-v1';
 const columns = Object.freeze({
+"Sensor_Pinouts": ["Sensor part number","Hardware variant","Connector ID","Cavity","Signal","Direction","Electrical specification","Evidence URL","Verification status","Shared pin key","Signal type"],
+"Diagnostic_Port_Pinouts": ["Diagnostic connector key","Hardware variant","Connector ID","Cavity","Signal","Direction","Electrical specification","Evidence URL","Verification status","Shared pin key","Signal type"],
   "Vehicle_ECU_Candidates":["Vehicle key","Candidate ECU","Evidence","Status"],"Vehicle_Research_Details":["Vehicle key","Field","Value","Evidence","Status"],
 
   "Signals": [
@@ -66,7 +68,9 @@ const columns = Object.freeze({
     "Direction",
     "Electrical specification",
     "Evidence URL",
-    "Verification status"
+    "Verification status",
+    "Shared pin key",
+    "Signal type"
   ],
   "Shared_ECUs": [
     "ECU Part Number",
@@ -119,7 +123,9 @@ const columns = Object.freeze({
     "Signal",
     "Electrical specification",
     "Evidence URL",
-    "Verification status"
+    "Verification status",
+    "Shared pin key",
+    "Signal type"
   ],
   "Sensor_Access_Routes": [
     "Route ID",
@@ -175,7 +181,9 @@ const columns = Object.freeze({
     "Verification status",
     "Destination connector ID",
     "Destination cavity",
-    "Conductor record type"
+    "Conductor record type",
+    "Shared pin key",
+    "Signal type"
   ],
   "Splice_Connector_Rules": [
     "Wire count",
@@ -201,9 +209,12 @@ const columns = Object.freeze({
     "Signal",
     "Electrical / decoder notes",
     "Evidence URL",
-    "Verification status"
+    "Verification status",
+    "Shared pin key",
+    "Signal type"
   ]
 });
+const v13Extended = new Set(["ECU_Pinouts","Cluster_Pinouts","Platform_References","Sensor_Wires"]);
 const required = ['Vehicles', 'Signals', 'Shared_ECUs', 'Shared_Connectors'];
 const syncTab = 'Web_Sync';
 
@@ -306,7 +317,7 @@ module.exports = async function (req, res) {
     const base = 'https://sheets.googleapis.com/v4/spreadsheets/' +
       encodeURIComponent(sheetId);
     const auth = { headers: { Authorization: 'Bearer ' + token.access_token } };
-    const meta = await assertOK(await fetch(base + '?fields=sheets(properties(title,gridProperties(rowCount)))', auth));
+    const meta = await assertOK(await fetch(base + '?fields=sheets(properties(title,gridProperties(rowCount,columnCount)))', auth));
     const sheetProperties = new Map((meta.sheets || []).map(s => [s.properties?.title, s.properties]));
     const titles = new Set(sheetProperties.keys());
     if (!titles.has(syncTab) || required.some(name => !titles.has('Web_' + name))) {
@@ -322,7 +333,7 @@ module.exports = async function (req, res) {
     const args = new URLSearchParams({valueRenderOption:'FORMATTED_VALUE'});
     args.append('ranges', "'" + syncTab + "'!A1:C2");
     for (const [name, fields] of entries) {
-      args.append('ranges', "'Web_" + name + "'!A1:" + String.fromCharCode(64 + fields.length) + sheetProperties.get('Web_' + name).gridProperties.rowCount);
+      args.append('ranges', "'Web_" + name + "'!A1:" + String.fromCharCode(64 + Math.min(fields.length, sheetProperties.get('Web_' + name).gridProperties.columnCount || fields.length)) + sheetProperties.get('Web_' + name).gridProperties.rowCount);
     }
     const response = await assertOK(await fetch(base + '/values:batchGet?' + args, auth));
     const ranges = response.valueRanges;
@@ -343,9 +354,12 @@ module.exports = async function (req, res) {
       throw new Error('Invalid sync marker');
     entries.forEach(([name, fields], i) => {
       const [header, ...rows] = ranges[i + 1]?.values || [];
-      if (!header || fields.some((field, k) => header[k] !== field) || rows.length >= sheetProperties.get('Web_' + name).gridProperties.rowCount)
+      const legacyWidth = fields.length - 2;
+      const legacyHeader = workbookSchemaVersion === '2026-12-22.1' && v13Extended.has(name) && header?.length === legacyWidth;
+      const allowed = legacyHeader ? fields.slice(0,legacyWidth) : fields;
+      if (!header || allowed.some((field, k) => header[k] !== field) || rows.length >= sheetProperties.get('Web_' + name).gridProperties.rowCount)
         throw new Error('Bad header or truncated projection');
-      grids[name] = [fields, ...rows.filter(row => row.some(x => x != null && x !== '')).map(row => fields.map((_, k) => safeCell(row[k])))];
+      grids[name] = [allowed, ...rows.filter(row => row.some(x => x != null && x !== '')).map(row => allowed.map((_, k) => safeCell(row[k])))];
     });
     if (grids.Vehicles.length < 2) throw new Error('Empty web projection');
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -354,3 +368,4 @@ module.exports = async function (req, res) {
     return res.status(502).end('Database connection failed');
   }
 };
+
