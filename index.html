@@ -1,4 +1,4 @@
-<!-- Redeploy SOFI v0.25 --><!DOCTYPE html>
+<!-- SOFI V11 live-preview: compact Connect and right-hand branch display --><!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
@@ -79,7 +79,10 @@
   :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#204974}
     /* Phone workflow: snap between car plugs and SOFI pins; desktop keeps the wiring canvas. */
     #mobileHarnessNav { display: none; }
+ .plug-signal-list[data-expanded="false"]{display:none} .legacy-electrical-rows[hidden]{display:none!important} .inline-connect-menu{padding:7px 10px 9px;background:#173b60;font-size:13px;color:#f1f5f9;cursor:default}.connect-choices{display:grid;gap:3px}.connect-radio,.connect-wire{display:flex;align-items:center;gap:8px;padding:4px 3px;min-height:36px;cursor:pointer}.connect-radio input,.connect-wire input,.splice-layout input{flex:none;width:18px;height:18px;accent-color:#38bdf8}.connect-radio:has(input:disabled),.locked-wire{opacity:.63;cursor:default}.connect-wire{border-top:1px solid #42698a;min-height:34px}.connect-wire-name{flex:1;min-width:0;overflow-wrap:anywhere}.connect-wire-name b{display:inline-block;color:#9edcff;min-width:22px}.connect-wire small{font-size:10px;white-space:nowrap;color:#d2dbe6}.splice-heading{display:flex;align-items:center;justify-content:space-between;margin-top:7px;padding:4px 3px;font-weight:700}.splice-heading small{font-size:10px;font-weight:400;color:#c8dae9}.splice-layout{display:grid;gap:2px;border:1px solid #6a98b3;border-radius:6px;margin:6px 0;padding:6px}.splice-layout label{display:flex;align-items:center;gap:7px;min-height:40px}.splice-layout small{font-size:11px;color:#c8dae9}.clear-connect{color:#bae6fd;text-decoration:underline;font-size:12px;min-height:40px}.connect-disclaimer{display:block;color:#becddd;font-size:10px;margin-top:4px}
     .plug-compact,.plug-mobile-schematic {display:none}
+    .physical-plan{border:1px solid #7dd3fc;border-radius:6px;background:#214b76;color:#e0f2fe;min-width:48px;min-height:44px;padding:4px 6px;font-size:12px;font-weight:600;flex-shrink:0}
+    .physical-plan[aria-pressed="true"]{border-color:#6ee7b7;background:#16634e;color:white}
     #plugDetailsDialog,#expansionDialog{width:min(92vw,42rem);max-height:80dvh;overflow:auto;margin:auto;padding:0;background:#173858;border:1px solid #6f93b7;border-radius:1rem;color:#f1f5f9}
     #plugDetailsDialog::backdrop,#expansionDialog::backdrop{background:#0f172aaa}
     #plugDetailsDialog header{position:sticky;top:0;background:#173858;padding:12px;border-bottom:1px solid #577a9d;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -295,6 +298,10 @@
       <p id="ecuStatus" class="mt-1 text-xs text-slate-300" role="status"></p>
       <p id="ecuLocation" class="mt-1 text-xs text-slate-300"></p>
       <p id="ecuCheck" class="mt-1 text-xs text-slate-300"></p>
+      <details id="modelCodePicker" class="hidden mt-3 text-xs text-slate-300">
+        <summary id="modelCodeSummary" class="cursor-pointer">Exact model code (optional)</summary>
+        <select id="modelCodeSelect" aria-label="Exact model code (optional)" class="block w-full min-h-11 mt-1 rounded border border-slate-600 bg-slate-800 px-2 py-1 text-sm"></select>
+      </details>
     </section>
     <div id="vehicleBanner" class="mb-4"></div>
 
@@ -367,6 +374,7 @@
               </span>
             </div>
 
+            <div id="plannedAdapters"></div>
             <!-- 40-Pin Vertical List -->
             <div id="sofiPinList" class="divide-y divide-slate-800/80 bg-slate-900/75 max-h-[calc(100vh-190px)] overflow-y-auto"></div>
           </div>
@@ -399,7 +407,7 @@
       <h2 class="font-semibold text-white">Harness documents</h2>
       <p class="text-sm text-slate-300 mt-1">Engineering drafts. Not approved for manufacture or installation.</p>
       <div class="harness-doc-grid">
-        <section><h3>Visual harness</h3><div id="harnessVisualInline"></div><a id="printHarnessVisual" href="#" download>↓ Download visual harness</a></section>
+        <section><h3>Visual harness</h3><p class="draft-note">Swipe left or right to view the complete harness. Download to print or save as PDF.</p><div id="harnessVisualInline"></div><a id="printHarnessVisual" href="#" download>↓ Download visual harness</a></section>
         <section><h3>Wiring diagram</h3><div id="harnessWiringInline"></div><a id="exportHarnessDrawing" href="#" download>↓ Download wiring diagram</a></section>
       </div>
     </section>
@@ -417,6 +425,96 @@
   <div id="toast" class="fixed top-20 right-5 z-50 hidden"></div>
 
   <script src="./sofi-linked.js"></script>
+<script>(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.SOFIHarnessDecisions=api;})(globalThis,function(){
+'use strict';
+const clean=x=>String(x??'').trim();
+const val=(row,k)=>clean(row?.[k]);
+const known=x=>!!clean(x)&&!(/^(?:unknown|unverified|untested|candidate|reference only|not (?:known|confirmed|documented|available|verified|tested|validated)|none|tbd|n\/a|[-—])(?:$|[\s:;(])/i.test(clean(x)));
+const negative=x=>/\b(?:unverified|untested|not verified|not validated|not tested|candidate only|reference only)\b/i.test(x);
+const proof=x=>known(x)&&!negative(x)&&!/^(?:legacy signals|reference only|catalogue claim)/i.test(x);
+const positive=new Set(['exact-variant documented','verified on vehicle','verified on vehicle (one sample)']);
+const ok=row=>positive.has(val(row,'Verification status').toLowerCase());
+const scopes=new Set(['exact vehicle','exact variant','vehicle variant','exact-variant']);
+const blocked=/\b(?:airbag|srs|abs|esc|vdc|brakes?|braking|steering|pretensioner|immobilis[ez]er|stability control|traction control)\b|safety[\s_-]*critical/i;
+const roleOf=w=>{
+ const role=val(w,'Wire role')||val(w,'Wire function');
+ if(/^(?:signal|readout|signal output|analog signal|digital signal|pulse signal|switch signal|can signal|diagnostic signal|sensor output|data signal)(?:\s*[:(]|$)/i.test(role))return 'signal';
+ if(/^(?:ground|return|sensor return|signal return|signal ground|sensor ground|shield|drain)(?:\s*[:(]|$)/i.test(role))return 'return';
+ if(/^(?:power|supply|reference supply|reference voltage|battery supply|sensor supply)(?:\s*[:(]|$)/i.test(role))return 'power';
+ return '';
+};
+const single=x=>known(x)&&/^[A-Za-z0-9][A-Za-z0-9_.-]{0,24}$/.test(x);
+const signalTypes=new Map([['analog','analog'],['analog signal','analog'],['analogue','analog'],['pulse','pulse'],['pulse signal','pulse'],['digital','digital'],['digital signal','digital'],['can','can'],['can signal','can'],['diagnostic','diagnostic'],['diagnostic signal','diagnostic'],['switch','switch'],['switch signal','switch']]);
+const sourceSignalType=w=>{
+ const given=val(w,'Signal type').toLowerCase(), func=val(w,'Wire function').toLowerCase().match(/^(analog|pulse|digital|can|diagnostic|switch) signal(?:\s*[:(]|$)/)?.[1]||'';
+ const explicit=signalTypes.get(given);
+ if(given&&!explicit||explicit&&func&&explicit!==func)return '';
+ return explicit||func;
+};
+const signalType=w=>!!sourceSignalType(w);
+const safeEvidence=w=>proof(val(w,'Evidence URL'));
+const record=w=>/^(?:individual conductor|conductor|individual wire)$/i.test(val(w,'Conductor record type'));
+const endpoints=w=>single(val(w,'Destination connector ID'))&&single(val(w,'Destination cavity'));
+const details=w=>known(val(w,'Wire ID'))&&single(val(w,'Connector ID'))&&single(val(w,'Cavity'))&&endpoints(w)&&roleOf(w)&&!blocked.test(val(w,'Wire function'))&&!/\b(?:actuation|actuate|actuator|command|control|drive output|request|enable)\b/i.test(val(w,'Wire function'))&&record(w)&&ok(w)&&safeEvidence(w)&&known(val(w,'Electrical specification'))&&!negative(val(w,'Electrical specification'))&&(roleOf(w)!=='signal'||signalType(w));
+function evaluateHarnessRoute({vehicleKey,instance,route,wires=[],links=[],connectors=[],rules=[],mateVerifications=[],approvals=[],boardRevision,signalName}={}){
+ const result={kind:'unavailable',candidates:[],reasons:[],eligibleSignalWireIds:[],completeWireCount:null,electrical:{approved:false,pinAllocations:[]}};
+ const routeId=val(route,'Route ID'), instanceId=val(instance,'Instance ID'), family=val(route,'Route');
+ const routedWires=wires.filter(w=>routeId&&val(w,'Route ID')===routeId);
+ const routeLinks=links.filter(l=>routeId&&val(l,'Route ID')===routeId);
+ const housings=routeLinks.flatMap(l=>connectors.filter(c=>val(c,'Connector key')===val(l,'Connector catalogue key')&&known(val(c,'Connector key'))&&known(val(c,'Housing part number'))).map(c=>({l,c})));
+ const research=reason=>{result.reasons.push(reason);result.kind=housings.length?'research-only':'unavailable';return result;};
+ if(blocked.test([family,signalName,val(instance,'Signal ID'),val(route,'Connector / access point')].join(' ').replace(/_/g,' ')))return research('Restricted circuit: no connection design or tap.');
+ if(!routeId||!instanceId||val(route,'Instance ID')!==instanceId||!known(vehicleKey)||val(instance,'Applicability key')!==clean(vehicleKey)||!scopes.has(val(instance,'Scope type').toLowerCase())||!ok(instance)||!proof(val(instance,'Evidence URL'))||!ok(route)||!proof(val(route,'Evidence reference')))return research('Exact vehicle, instance, and route evidence not verified.');
+ if(!['DIRECT_SENSOR','ECU_HARNESS','DASHBOARD_CLUSTER','OTHER_SOURCES','OTHER_MODULE','DIAGNOSTIC_PORT'].includes(family))return research('Unsupported route class.');
+ if(family==='DIAGNOSTIC_PORT'&&(!known(val(route,'Protocol / PID'))||negative(val(route,'Protocol / PID'))||!known(val(route,'Electrical / decoder notes'))||negative(val(route,'Electrical / decoder notes'))||!/\b(?:PID|read\s*ID|identifier|0x[0-9a-f]+)\b/i.test(val(route,'Protocol / PID'))))return research('Exact diagnostic protocol/read identifier and decoder electrical evidence are required.');
+ const direct=family==='DIRECT_SENSOR';
+ const seen=new Set(), clashes=new Set();
+ const wireKeys=w=>[val(w,'Wire ID')?'id:'+val(w,'Wire ID'):'',single(val(w,'Connector ID'))&&single(val(w,'Cavity'))?'src:'+val(w,'Connector ID')+'/'+val(w,'Cavity'):'',endpoints(w)?'dst:'+val(w,'Destination connector ID')+'/'+val(w,'Destination cavity'):''].filter(Boolean);
+ for(const w of routedWires)for(const k of wireKeys(w)){if(seen.has(k))clashes.add(k);seen.add(k);}
+ const verified=routedWires.filter(w=>details(w)&&wireKeys(w).every(k=>!clashes.has(k)));
+ const count=val(instance,'Documented complete wire count');const n=/^[1-9]\d?$/.test(count)?Number(count):0;
+ const complete=direct&&n>0&&proof(val(instance,'Wire count evidence reference'))&&routedWires.length===n&&verified.length===n;
+ if(complete)result.completeWireCount=n;
+ if(direct&&!complete)return research('Direct sensor requires a sourced complete wire count and a distinct documented layout for every conductor. Housing cavity count is not wire count.');
+ const signals=verified.filter(w=>roleOf(w)==='signal');
+ if(!signals.length)return research('No uniquely mapped, permissible signal conductor with electrical evidence.');
+ result.eligibleSignalWireIds=signals.map(w=>val(w,'Wire ID'));
+ const add=(kind,extra={})=>result.candidates.push({kind,wireIds:[...result.eligibleSignalWireIds],...extra});
+ for(const {l,c} of housings){
+  const ck=val(c,'Connector key'), housing=val(c,'Housing part number'), mate=val(c,'Mating housing'), ref=val(l,'Vehicle connector reference');
+  const mapped=signals.every(w=>[ck,ref,housing].includes(val(w,'Connector ID')));
+  const full=!direct||verified.every(w=>[ck,ref,housing].includes(val(w,'Connector ID')));
+  const mateOK=mateVerifications.some(m=>m.routeId===routeId&&m.connectorKey===ck&&m.housing===housing&&m.mate===mate&&m.compatible===true&&(direct||family==='DIAGNOSTIC_PORT'||m.passThroughVerified===true)&&proof(m.evidence));
+  if(ok(l)&&proof(val(l,'Evidence reference'))&&ok(c)&&proof(val(c,'Evidence / notes'))&&known(mate)&&mateOK&&mapped&&full){
+    add('plug-and-play-design',{connectorKey:ck,housing,mate});break;
+  }
+ }
+ if(direct&&!result.candidates.length){
+   const matching=rules.filter(r=>val(r,'Wire count')===String(n)&&known(val(r,'Fallback connector'))&&known(val(r,'Selection condition'))&&known(val(r,'Harness readiness')));
+   if(matching.length===1)add('universal-design',{connector:val(matching[0],'Fallback connector'),wireCount:n});
+ }
+ if(family!=='DIAGNOSTIC_PORT')add('selective-splice-design');
+ if(!result.candidates.length)return research('A physical match and validated diagnostic interface are not established.');
+ result.kind=result.candidates[0].kind;
+ result.reasons.push('Design candidates only; not installation or manufacturing approval.');
+ const pools={ign:[3],can:[7,8,9,10],diag:[11,12,13,14],pulse:[15,16,34,35],analog:Array.from({length:16},(_,i)=>18+i)};
+ if(known(boardRevision)){
+   const matchesSignal=(w,a)=>{
+     const type=sourceSignalType(w), approved=signalTypes.get(clean(a.signalType).toLowerCase());
+     if(!type||approved!==type)return false;
+     return type==='switch' ? a.switchMappingVerified===true&&['analog','pulse'].includes(a.pool)
+       : ({analog:'analog',pulse:'pulse',can:'can',diagnostic:'diag'})[type]===a.pool;
+   };
+   const claims=signals.map(w=>approvals.filter(a=>matchesSignal(w,a)&&a.routeId===routeId&&a.wireId===val(w,'Wire ID')&&a.boardRevision===boardRevision&&a.protectedReadOnly===true&&a.approved===true&&proof(a.evidence)&&Number.isInteger(a.pin)&&typeof a.pool==='string'&&a.channelClass===a.pool&&Object.hasOwn(pools,a.pool)&&pools[a.pool].includes(a.pin)));
+   const it=claims.map(a=>a[0]);
+   if(claims.every(a=>a.length===1)&&new Set(it.map(a=>a.pin)).size===it.length)result.electrical={approved:true,pinAllocations:it.map(a=>({wireId:a.wireId,pin:a.pin,pool:a.pool,boardRevision,evidence:a.evidence}))};
+ }
+ return result;
+}
+return Object.freeze({evaluateHarnessRoute});
+});
+
+</script>
   
   <script>
     // =========================================================================
@@ -947,7 +1045,7 @@
           const isCardDimmed = sel && !isCardActive;
           const wsigs = wirableSignals(p);
           const allWired = wsigs.length > 0 && wsigs.every((s) => s.pin);
-          const expanded=open.has(p.id), mobileCanWire=Boolean(p.buildable&&p.gender!=='Male'&&wsigs.length);
+          const expanded=open.has(p.id), planButton=physicalPlanButton(v,p,expanded);
           const todo = {};
           wsigs.filter((s) => !s.pin).forEach((s) => { const k = POOL_NAME[signalNeeds(p, s).pools[0]]; todo[k] = (todo[k] || 0) + 1; });
           const need = Object.entries(todo).map(([k, n]) => `${n} ${k}`).join(', ');
@@ -964,9 +1062,9 @@
                 <button type="button" class="mobile-plug-toggle" aria-label="Show signals for ${p.title}" aria-expanded="${expanded}" aria-controls="plug-signals-${p.id}">
                   <span class="plug-chevron" aria-hidden="true">›</span>
                   <span title="${p.buildable?'Housing listed, not tap approval':'Connector unconfirmed'}" aria-hidden="true" style="font-size:16px;color:${p.buildable?'#6ee7b7':'#fbbf24'}">${p.buildable?'●':'?'}</span>
-                  <span class="min-w-0 flex-1 font-semibold text-white">${p.title}</span>
+                  <span class="min-w-0 flex-1 font-semibold text-white">${p.title}${p.oemHousing?'<small class="block text-slate-300 font-normal">'+p.oemHousing+' · listed housing</small>':''}</span>
                 </button>
-                <label class="mobile-connect-label" title="${mobileCanWire?'Create draft assignment only':'Unverified or restricted; see info'}"><input type="checkbox" class="mobile-connect" aria-label="Connect eligible signals as draft" ${allWired?'checked':''} ${mobileCanWire?'':'disabled'}>Connect</label>
+                ${planButton}
                 <button type="button" class="mobile-plug-info" aria-label="Connection details for ${p.title}">ⓘ</button>
               </div>
               <div class="plug-expanded">
@@ -980,7 +1078,7 @@
                 </div>
                 <div class="flex flex-col items-end gap-1 shrink-0"><span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900/80 border border-slate-700 text-slate-200">
                   ${p.partNumber}
-                </span>${chk}</div>
+                </span>${planButton}</div>
               </div>
 
               <div class="px-3 py-2 bg-slate-900/60 border-b border-slate-800 flex items-center justify-between gap-3">
@@ -998,6 +1096,8 @@
 
               </div>
               <div id="plug-signals-${p.id}" class="plug-signal-list divide-y divide-slate-800/80" data-expanded="${expanded}">
+                ${inlineConnectionMenu(v,p)}
+                <div class="legacy-electrical-rows" ${wsigs.length?'':'hidden'}>
                 ${p.layoutConfirmed || /^90980-/.test(p.partNumber) ? '<div class="plug-mobile-schematic">' + renderPlugSvg(p).replace(/id="/g,'data-mobile-id="') + '<span>Connector schematic only; verify orientation.</span></div>' : ''}
                 ${p.signals.length?'':'<div class="px-3 py-2 text-xs text-slate-300">No documented signal rows.</div>'}
                 ${p.signals
@@ -1038,12 +1138,30 @@
                     `;
                   })
                   .join('')}
+                </div>
               </div>
             </article>
           `;
         })
         .join('');
 
+      const contextFor=el=>{const v=getVehicle(),p=v.plugs.find(p=>p.id===el.closest('.plug-card').dataset.plugId);return {v,p};};
+      col.querySelectorAll('.connect-method').forEach(el=>el.addEventListener('change',()=>{
+        const {v,p}=contextFor(el);if(!p||!el.checked)return;
+        const o=physicalOptions(p).find(o=>o.id===el.dataset.method);
+        if(!o)return;chooseBranch(v,p,o);renderAll();
+      }));
+      col.querySelectorAll('.individual-splice-choice:not(:disabled)').forEach(el=>el.addEventListener('change',()=>{
+        const {v,p}=contextFor(el),o=p&&selectedPhysical(v,p);if(!o||o.id!==el.dataset.option)return;
+        const row=getDocumentedPinRows(v,p,[o]).find(r=>r.choice?.w?.id===el.dataset.wire);
+        if(!row)return;
+        const ids=branchWireIds(v,p,o).filter(id=>id!==el.dataset.wire);if(el.checked)ids.push(el.dataset.wire);
+        setSelectedWireIds(v,p,o,ids);renderAll();
+      }));
+      col.querySelectorAll('.clear-connect').forEach(el=>el.addEventListener('click',()=>{
+        const {v,p}=contextFor(el);if(!p)return;
+        writePhysical(v,p,'');renderAll();
+      }));
       col.querySelectorAll('.wire-box').forEach((el) => el.addEventListener('click', (e) => e.stopPropagation()));
       col.querySelectorAll('.wire-chk').forEach((el) => el.addEventListener('change', () => toggleWire(el.getAttribute('data-plug'), el.checked)));
       col.querySelectorAll('.mobile-connect').forEach(el=>el.addEventListener('change',()=>{const id=el.closest('.plug-card').dataset.plugId;const p=getVehicle().plugs.find(x=>x.id===id);if(!p?.buildable||p.gender==='Male'||!wirableSignals(p).length)return;toggleWire(id,el.checked);}));
@@ -1057,10 +1175,18 @@
         card.addEventListener('click', (e) => {
           const sigRow = e.target.closest('.signal-row');
           const plugId = card.getAttribute('data-plug-id');
+          const plan=e.target.closest('.physical-plan');
+          if(e.target.closest('.inline-connect-menu'))return;
+          if(plan){
+            const v=getVehicle(),p=v.plugs.find(p=>p.id===plugId);
+            if(open.has(plugId)&&(selectedPhysical(v,p)||!physicalOptions(p).length))open.delete(plugId);
+            else{open.add(plugId);if(!selectedPhysical(v,p)){const opts=physicalOptions(p),o=opts.find(o=>o.kind==='plug-and-play-design')||opts.find(o=>o.kind==='universal-design');if(o)chooseBranch(v,p,o);}}
+            renderAll();return;
+          }
           if(e.target.closest('.plug-compact')){
             const info=e.target.closest('.mobile-plug-info'),btn=e.target.closest('.mobile-plug-toggle');
             if(info)showPlugDetails(plugId,info);
-            if(btn){const list=card.querySelector('.plug-signal-list');if(open.has(plugId))open.delete(plugId);else open.add(plugId);const expanded=String(open.has(plugId));btn.setAttribute('aria-expanded',expanded);list.dataset.expanded=expanded;}
+            if(btn){if(open.has(plugId))open.delete(plugId);else open.add(plugId);renderAll();}
             return;
           }
           if (sigRow) {
@@ -1085,6 +1211,9 @@
     function renderSofi40Pin() {
       const v = getVehicle();
       const list = document.getElementById('sofiPinList');
+      document.getElementById('plannedAdapters').innerHTML=plannedAdaptersMarkup(v);
+      const branchCount=v.plugs.filter(p=>{const o=selectedPhysical(v,p);return o&&branchWires(v,p,o).length;}).length;
+      document.getElementById('showSofiSide').textContent='SOFI side'+(branchCount?' ('+branchCount+')':'')+' ›';
       const activePlugs = state.buildableOnly ? v.plugs.filter((p) => p.buildable) : v.plugs;
 
       const pinMap = new Map();
@@ -1314,6 +1443,8 @@
       const txt = `${s.label} ${s.detail} ${p.title}`.toLowerCase();
       const out = (type, pools, hint, title, extra = {}) => ({ type, pools, hint, title, ...extra });
       if (s.blocked || restrictedSignal(s)) return out('blocked', [], 'Reference or restricted circuit · no tap', '', {skip:true});
+      if(!s.interfaceApproval?.approved)return out('blocked', [], 'Validated protected SOFI electrical approval not recorded', '', {skip:true});
+      if ((p.prov==='purple'||p.userAdded)&&!documentedDirectCount(s.physicalSource))return out('blocked', [], 'Complete sensor wire count unknown · no connection', '', {skip:true});
       if (s.kind) return s.kind === 'pulse' ? out('pulse', ['pulse', 'analog'], 'Pulse input · 1 pin · GND assumed', 'Needs 1 pulse pin')
         : s.kind === 'switch' ? out('switch', ['analog', 'pulse'], 'On/off · 1 pin · GND assumed', 'Needs 1 analog or pulse pin')
         : out('analog', ['analog'], 'Analog sensor · 1 pin · GND assumed', 'Needs 1 analog pin');
@@ -1329,6 +1460,185 @@
         return out('switch', ['analog', 'pulse'], 'On/off · 1 pin · GND assumed · read as analog level', 'Needs 1 analog pin (pulse pins also work)');
       return out('analog', ['analog'], 'Analog sensor · 1 pin · GND assumed', 'Needs 1 analog pin (18–33)');
     }
+const physicalSelections=new Map();
+const hasEvidence=x=>!!String(x??'').trim()&&!/^(unknown|none|n\/a|reference only)(\b|$)/i.test(String(x).trim());
+function documentedDirectCount(ap){
+ if(!ap||ap.route?.Route!=='DIRECT_SENSOR'||!ap.exact||!SofiLinked.confirmed(ap.instance?.['Verification status'])||!hasEvidence(ap.instance?.['Wire count evidence reference']))return 0;
+ const n=String(ap.instance?.['Documented complete wire count']||'');
+ return /^[1-9]\d*$/.test(n)&&Number(n)<=100?Number(n):0;
+}
+function effectiveEcu(car){
+ const candidates=car?.ecuChoices?.candidates||[],chosen=car?.selectedEcu;
+ if(chosen===''||candidates.some(c=>c.part===chosen))return chosen;
+ return candidates.length===1?candidates[0].part:'';
+}
+function referenceCavityCount(id){const m=String(id||'').trim().match(/\((\d+)\s*P\)\s*$/i);return m?Number(m[1]):0;}
+function referenceSets(v,p){
+ if(p.prov!=='blue'||p.gender!=='Female'||!effectiveEcu(v)||!p.pinCount||v.plugs.filter(x=>x.prov==='blue'&&x.gender==='Female'&&x.pinCount===p.pinCount).length!==1)return [];
+ const sets=new Map();
+ for(const r of v.linkedDb?.ECU_Pinouts||[]){
+  if(r['ECU part number']!==effectiveEcu(v)||referenceCavityCount(r['Connector ID'])!==p.pinCount)continue;
+  const k=JSON.stringify([r['Hardware variant'],r['Connector ID'],r['Evidence URL']]);if(!sets.has(k))sets.set(k,[]);sets.get(k).push(r);
+ }
+ return [...sets.values()].map(rows=>rows.slice().sort((a,b)=>Number(a.Cavity)-Number(b.Cavity)));
+}
+function decisionsFor(p){
+ if(p.gender==='Male'||!globalThis.SOFIHarnessDecisions)return [];
+ const out=[],seen=new Set();
+ for(const s of p.signals){
+  if(restrictedSignal(s))continue;
+  const aps=s.physicalSources||[s.physicalSource];
+  for(const ap of aps){
+   if(!ap||!ap.exact||!ap.vehicleKey)continue;
+   const k=ap.route?.['Route ID'];if(!k||seen.has(k))continue;seen.add(k);
+   const d=SOFIHarnessDecisions.evaluateHarnessRoute({vehicleKey:ap.vehicleKey,instance:ap.instance,route:ap.route,wires:ap.wires||[],
+    links:(ap.links||[]).map(x=>x.link).filter(Boolean),connectors:(ap.links||[]).map(x=>x.info).filter(Boolean),
+    rules:ap.rules||[ap.rule].filter(Boolean),mateVerifications:ap.mateVerifications||[],signalName:s.label});
+   out.push({ap,s,d});
+  }
+ }
+ return out;
+}
+function physicalOptions(p){
+ const output=[],sourceRows=new Map(),conflicts=new Set();
+ const key=w=>JSON.stringify([String(w['Connector ID']||''),String(w.Cavity||'')]);
+ const sig=w=>JSON.stringify([w['Wire ID'],w['Wire function'],w['Destination connector ID'],w['Destination cavity'],w['Electrical specification'],w['Signal type'],w['Verification status']]);
+ for(const signal of p.signals)for(const ap of (signal.physicalSources||[signal.physicalSource]).filter(Boolean))for(const w of ap.wires||[]){
+  if(!w['Connector ID']||!w.Cavity)continue;
+  const k=key(w),value=sig(w);if(sourceRows.has(k)&&sourceRows.get(k)!==value)conflicts.add(k);else sourceRows.set(k,value);
+ }
+ for(const {ap,s,d} of decisionsFor(p)){
+  for(const c of d.candidates){
+   const labels={'plug-and-play-design':'Plug-and-play design candidate','universal-design':'Universal '+c.wireCount+'-position design candidate','selective-splice-design':'Selective splice design candidate'};
+   const raw=(ap.wires||[]).filter(w=>c.wireIds.includes(w['Wire ID']));
+   const wires=raw.filter(w=>!conflicts.has(key(w))).map(w=>({id:w['Wire ID'],label:w['Wire function'],connector:w['Connector ID'],cavity:w.Cavity,spec:w['Electrical specification']}));
+   if(!wires.length)continue;
+   if(c.kind!=='selective-splice-design'){
+    const physicalIds=new Set(raw.map(w=>w['Connector ID']));
+    if(raw.length!==wires.length||[...conflicts].some(k=>physicalIds.has(JSON.parse(k)[0])))continue;
+   }
+   output.push({id:ap.route['Route ID']+'_'+c.kind,kind:c.kind,label:labels[c.kind],housing:c.housing||c.connector||'SOFI-side splice adapter candidate',mate:c.mate||'Verify compatible adapter hardware and interface',count:c.wireCount||null,wires});
+  }
+ }
+ // Select any separately verified wire on the same physical connector even when the data arrived through different sensor routes.
+ const selective=new Map();
+ for(const o of output.filter(o=>o.kind==='selective-splice-design'))for(const w of o.wires){
+  if(!selective.has(w.connector))selective.set(w.connector,{base:o,ids:new Set(),wires:new Map()});
+  const entry=selective.get(w.connector);entry.ids.add(o.id);entry.wires.set(w.id,w);
+ }
+ const result=[],oemGroups=new Map();
+ for(const o of output.filter(o=>o.kind==='plug-and-play-design')){
+  const k=JSON.stringify([o.housing,o.mate]);let g=oemGroups.get(k);if(!g){g={base:o,ids:new Set(),wires:new Map()};oemGroups.set(k,g);}
+  g.ids.add(o.id);for(const w of o.wires)g.wires.set(w.id,w);
+ }
+ for(const [k,g] of oemGroups)result.push({...g.base,id:g.ids.size===1?g.base.id:'oem:'+k,wires:[...g.wires.values()]});
+ // A universal SOFI-side branch is sized from verified selected signal conductors, never from an unknown factory cavity count.
+ // Direct-sensor eligibility still requires the engine's verified complete wire map. Diagnostics have no selective splice candidate.
+ for(const [connector,g] of selective){
+  const full=output.find(o=>o.kind==='universal-design'&&o.wires.every(w=>w.connector===connector));
+  result.push({...g.base,...(full||{}),id:'universal-branch:'+connector,kind:'universal-design',label:'Universal branch design candidate',housing:'Universal SOFI-side branch',count:full?.count||null,wires:[...g.wires.values()]});
+ }
+ return result;
+}
+
+const planKey=(v,p)=>JSON.stringify([v.id,p.prov==='blue'?(p.ecuPart||effectiveEcu(v)):'',p.id]);
+function readPhysical(v,p){const key=planKey(v,p);try{return JSON.parse(localStorage.getItem('sofiPhysicalPlansV9')||'{}')[key]||physicalSelections.get(key)||'';}catch{return physicalSelections.get(key)||'';}}
+function writePhysical(v,p,id){
+ const key=planKey(v,p);physicalSelections.set(key,id||'');
+ try{const all=JSON.parse(localStorage.getItem('sofiPhysicalPlansV9')||'{}');if(id)all[key]=id;else delete all[key];localStorage.setItem('sofiPhysicalPlansV9',JSON.stringify(all));}catch{}
+}
+const wireSelectionMemory=new Map();
+function selectedWireIds(v,p,o){
+ const key=planKey(v,p)+'|'+o.id;let a=wireSelectionMemory.get(key)||[];
+ try{a=JSON.parse(localStorage.getItem('sofiSelectedPlanWiresV9')||'{}')[key]||a;}catch{}
+ return o.wires.filter(w=>a.includes(w.id)).map(w=>w.id);
+}
+function setSelectedWireIds(v,p,o,ids){
+ const key=planKey(v,p)+'|'+o.id,valid=o.wires.filter(w=>ids.includes(w.id)).map(w=>w.id);wireSelectionMemory.set(key,valid);
+ try{const all=JSON.parse(localStorage.getItem('sofiSelectedPlanWiresV9')||'{}');all[key]=valid;localStorage.setItem('sofiSelectedPlanWiresV9',JSON.stringify(all));}catch{}
+}
+const selectedPhysical=(v,p)=>physicalOptions(p).find(x=>x.id===readPhysical(v,p));
+function physicalPlanButton(v,p,expanded){
+ const selected=selectedPhysical(v,p),label=selected&&branchWireIds(v,p,selected).length?'Connect ✓':'Connect';
+ return `<button type="button" class="physical-plan" aria-label="Connect ${harnessSafe(p.title)}" aria-expanded="${expanded?'true':'false'}" aria-controls="plug-signals-${harnessSafe(p.id)}" aria-pressed="${!!selected}">${label}</button>`;
+}
+// This controls physical design only; the verified signal/interface engine continues to gate electrical allocations.
+function branchWireIds(v,p,o){
+ const key=planKey(v,p)+'|'+o.id;
+ try{const raw=JSON.parse(localStorage.getItem('sofiSelectedPlanWiresV9')||'{}');if(Object.hasOwn(raw,key))return selectedWireIds(v,p,o);}catch{}
+ if(wireSelectionMemory.has(key))return selectedWireIds(v,p,o);
+ return o.wires.map(w=>w.id);
+}
+function branchWires(v,p,o){const ids=new Set(branchWireIds(v,p,o));return o.wires.filter(w=>ids.has(w.id));}
+function chooseBranch(v,p,o){
+ const prev=selectedPhysical(v,p);
+ // Preserve the customer's previous wire exclusions when switching methods, unless the new method has no shared conductors.
+ const previous=prev?branchWireIds(v,p,prev):null,previousAll=prev?.wires.map(w=>w.id)||[];
+ const selected=previous?o.wires.filter(w=>previous.includes(w.id)||!previousAll.includes(w.id)).map(w=>w.id):o.wires.map(w=>w.id);
+ setSelectedWireIds(v,p,o,selected);writePhysical(v,p,o.id);
+}
+function getDocumentedPinRows(v,p,options){
+ const rows=new Map(),qualified=new Map();
+ for(const o of options)for(const w of o.wires){
+  const key=JSON.stringify([w.connector,w.cavity]),prior=qualified.get(key);
+  // If conflicting exact records appear on more than one route, do not pick one.
+  if(prior&&prior.w.id!==w.id)qualified.set(key,{conflict:true});else if(!prior)qualified.set(key,{w,o});
+ }
+ const aps=p.signals.flatMap(s=>s.physicalSources||[s.physicalSource]).filter(Boolean);
+ for(const ap of aps)for(const r of ap.wires||[]){
+  const connector=String(r['Connector ID']||''),cavity=String(r.Cavity||''),label=String(r['Wire function']||'Unknown function');
+  if(!connector||!cavity)continue;
+  const key=JSON.stringify([connector,cavity]),old=rows.get(key);
+  const q=qualified.get(key);
+  const mayChoose=q&&!q.conflict&&q.w.id===r['Wire ID'];
+  if(old&&old.label!==label){rows.set(key,{connector,cavity,label:'Conflicting wire records',state:'Locked'});qualified.set(key,{conflict:true});continue;}
+  if(!old)rows.set(key,{connector,cavity,label,state:mayChoose?'Eligible':(r['Verification status']||'Unverified')});
+ }
+ // An explicitly qualified wire is kept even if a projection did not also return a raw row.
+ for(const [k,q] of qualified)if(!q.conflict&&!rows.has(k))rows.set(k,{connector:q.w.connector,cavity:q.w.cavity,label:q.w.label,state:'Eligible'});
+ const refSets=referenceSets(v,p);
+ for(const set of refSets){
+  const cid=set[0]['Connector ID'],n=referenceCavityCount(cid),byCavity=new Map(set.map(r=>[String(r.Cavity),r]));
+  for(let i=1;i<=n;i++){
+   const r=byCavity.get(String(i)),key=JSON.stringify(['ref '+cid,String(i)]);
+   rows.set(key,{connector:cid,cavity:String(i),label:r?.Signal||'Unknown / not documented',state:'Reference only'});
+  }
+ }
+ // For unmapped sensor names, show availability rather than inventing a pin number.
+ if(!rows.size)for(const s of p.signals)rows.set('signal '+s.id,{connector:'',cavity:'',label:s.label,state:'Pin unknown'});
+ if(!rows.size)rows.set('unknown',{connector:'',cavity:'',label:'Pin layout unknown',state:'Locked'});
+ return [...rows.entries()].map(([k,row])=>({ ...row,choice:row.state==='Eligible'?qualified.get(k):null })).sort((a,b)=>a.connector.localeCompare(b.connector)||String(a.cavity).localeCompare(String(b.cavity),undefined,{numeric:true}));
+}
+function inlineConnectionMenu(v,p){
+ const options=physicalOptions(p),active=selectedPhysical(v,p),e=harnessSafe;
+ const rows=getDocumentedPinRows(v,p,active?[active]:options),group='connect-'+e(p.id),ids=active?branchWireIds(v,p,active):[];
+ const radio=(o,label)=>'<label class="connect-radio"><input type="radio" name="'+group+'" class="connect-method" data-method="'+e(o?.id||'')+'" '+(o&&active?.id===o.id?'checked':'')+' '+(!o?'disabled':'')+'><span>'+e(label)+'</span></label>';
+ const full=(kind,text)=>{
+  const list=options.filter(o=>o.kind===kind);
+  return list.length?list.map(o=>radio(o,text+(list.length>1?' · '+(kind==='plug-and-play-design'?o.housing:o.wires[0]?.connector||''):''))).join(''):radio(null,text+' · unavailable');
+ };
+ let html='<div class="inline-connect-menu"><div class="connect-choices">'+full('plug-and-play-design','OEM plug')+full('universal-design','Universal plug')+'</div><div class="splice-heading">Wires <small>'+(active?'Untick to exclude':options.length?'Choose a plug':'Reference only')+'</small></div>';
+ for(const row of rows){
+  const c=row.choice,eligible=!!(active&&c&&!c.conflict&&c.o.id===active.id),checked=eligible&&ids.includes(c.w.id);
+  html+='<label class="connect-wire '+(eligible?'':'locked-wire')+'"><input type="checkbox" class="individual-splice-choice" '+(eligible?'data-option="'+e(active.id)+'" data-wire="'+e(c.w.id)+'"':'disabled')+' '+(checked?'checked':'')+' aria-label="'+e((eligible?'Include ':'Locked ')+(row.cavity?'pin '+row.cavity+' ':'')+row.label)+'"><span class="connect-wire-name">'+(row.cavity?'<b>'+e(row.cavity)+'</b> ':'')+e(row.label)+'</span>'+(eligible?'':'<small>'+e(row.state==='Reference only'?'Ref.':!active&&c?'Choose plug':'Locked')+'</small>')+'</label>';
+ }
+ if(active){
+  html+='<div class="splice-layout" aria-live="polite"><b>'+ids.length+' wire'+(ids.length===1?'':'s')+' selected</b><span>'+(ids.length?ids.length+'-pin SOFI-side universal branch':'No branch selected')+'</span>';
+  if(active.kind==='plug-and-play-design')html+='<small>OEM plug: factory size and wiring unchanged.</small>';
+  html+='</div><button type="button" class="clear-connect">Remove connection</button>';
+ }
+ html+='<small class="connect-disclaimer">Design only · electrical approval required</small></div>';
+ return html;
+}
+
+function physicalPlanMarkup(v){
+ const plans=v.plugs.flatMap(p=>{const o=selectedPhysical(v,p),wires=o?branchWires(v,p,o):[];return o&&wires.length?[{p,o,wires}]:[]});
+ return plans.length?'<section class="harness-figure"><strong>Selected harness design candidates</strong>'+plans.map(({p,o,wires})=>{
+  const e=harnessSafe,method=o.kind==='plug-and-play-design'?'OEM plug':'Universal plug';
+  return '<div class="harness-overview"><div class="harness-terminal"><strong>'+e(p.title)+'</strong><small>'+e(o.kind==='plug-and-play-design'?o.housing:'OEM housing not required for splice design')+'</small></div><div class="harness-empty-line" aria-label="No approved electrical connection">×</div><div class="harness-terminal"><strong>'+method+' · '+wires.length+'-pin SOFI-side branch</strong><small>'+e(o.kind==='plug-and-play-design'?'Factory conductors preserved; branch only':o.mate)+'</small><small>Selected documented signal conductors: '+wires.map(w=>e(w.label)+' · '+e(w.connector)+'/'+e(w.cavity)).join('; ')+'</small></div></div>';
+ }).join('')+'<p class="draft-note">Design candidates only. Interface protection and wiring release are separate gates.</p></section>':'';
+}
+
 function showPlugDetails(id, trigger){
  const v=getVehicle(), p=v.plugs.find(x=>x.id===id); if(!p)return;
  const d=document.getElementById('plugDetailsDialog'),b=document.getElementById('plugDetailsBody');
@@ -1346,8 +1656,23 @@ function showPlugDetails(id, trigger){
  fact('Physical location',p.prov==='blue'&&ecuLoc?ecuLoc.Value+' · '+val(ecuLoc.Status):p.prov==='green'?v.meta?.diagnosticLocation:null);
  if(p.prov==='blue'&&ecuCheck)fact('Identification check',ecuCheck.Value);
  const candidateMate=p.prov==='blue'&&p.pinCount?v.plugs.find(q=>q!==p&&q.prov==='blue'&&q.pinCount===p.pinCount&&q.gender&&q.gender!==p.gender):null;
- fact('Possible mating housing (verify fit)',candidateMate?.partNumber);
- const linked=v.linkedDb?SofiLinked.vehicle(v.linkedDb,{...v.meta,ecu:v.selectedEcu??v.ecuChoices?.auto??''}):null;
+ fact('Possible mating housing (verify fit)',p.oemHousing?(p.oemMate||'Unknown'):candidateMate?.partNumber);
+ const refs=referenceSets(v,p);
+ for(const rows of refs){
+  const rr=rows[0],section=add('details',null);add('summary','Reference only · '+rr['Connector ID']+' · '+rows.length+' named positions',section);
+  fact('Document scope',rr['Hardware variant'],section);add('p','Matched by cavity count only. Connector letters differ between sources; verify keyed faces and orientation. No assigned SOFI pins.',section);
+  for(const r of rows){fact('Cavity '+r.Cavity,r.Signal+' · '+(r.Direction||'Unknown'),section);if(hasEvidence(r['Electrical specification']))fact('Reference inspection',r['Electrical specification'],section);}
+  try{const u=new URL(rr['Evidence URL']);if(u.protocol==='https:'){const a=add('a','Open reference source',section);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';}}catch{}
+ }
+ const options=physicalOptions(p),results=decisionsFor(p);
+ if(options.length){
+  add('p','Use Connect on the vehicle plug to choose the wiring design.');
+ }else{
+  if(p.oemHousing)add('p','Housing listed for research only. No connection solution until exact functions, pin map, mating or splice option and electrical interface are verified.');
+  for(const reason of new Set(results.flatMap(x=>x.d.reasons)))add('p',reason);
+  if(!results.length)add('p',p.prov==='purple'||p.userAdded?'Research required: documented complete wire count, individual functions, layout and electrical characteristics. No sensor connection offered.':'Research required: documented exact route and individual cavity/function/type evidence.');
+ }
+ const linked=v.linkedDb&&!v.memberIds?SofiLinked.vehicle(v.linkedDb,{...v.meta,ecu:effectiveEcu(v)}):null;
  const routeTypes={green:'DIAGNOSTIC_PORT',blue:'ECU_HARNESS',purple:'DIRECT_SENSOR',yellow:'DASHBOARD_CLUSTER'};
  const used=new Set(v.plugs.flatMap(x=>x.signals).map(x=>x.pin).filter(Boolean));
  const canWire=p.buildable&&p.gender!=='Male'&&wirableSignals(p).length;
@@ -1369,11 +1694,11 @@ function showPlugDetails(id, trigger){
     const sub=add('details',null,item);add('summary','Related route research · '+(rr.route.Route||'Unknown'),sub);
     add('p','Verify this source applies to this connector. No tap approval.',sub);
     for(const k of ['Connector location','Connector / access point','Electrical / decoder notes','Protocol / PID','Verification status','Evidence reference'])fact(k,rr.route[k],sub);
-    if(rr.proposal)fact('Connection option',rr.proposal,sub);
+    add('p','Source research. Connection choices are calculated separately from verified conductor evidence.',sub);
     for(const l of rr.links||[])if(l.info){for(const k of ['Manufacturer','Housing part number','Mating housing','Pin count','Terminal series','Keying','Sealing','Locking mechanism','Verification status'])fact(k,l.info[k],sub);}
     for(const w of rr.wires||[]){const ww=add('details',null,sub);add('summary','Documented wire · '+val(w['Wire function']),ww);for(const k of ['Wire function','Colour','Stripe','Connector','Cavity','Destination','Electrical characteristics','Verification status'])fact(k,w[k],ww);}
   }
-  if(!related.length)fact('Connection option',s.researchProposal||'Research connector and wiring; no universal connector size can be inferred.',item);
+  if(!related.length)fact('Connection status','Check exact connector, layout and wire evidence; no assumption from pin count.',item);
   const n=signalNeeds(p,s);
   if(n.skip||!n.pools.length){add('p','Reference only · no tap available',item);continue;}
   if(s.pin){
@@ -1443,8 +1768,8 @@ function showPlugDetails(id, trigger){
       (loadCustom()[state.vehicleId] || []).forEach((c) => {
         if (v.plugs.some((p) => p.id === c.id)) return;
         v.plugs.push({ id: c.id, title: c.name, subtitle: 'Added by you', prov: c.kind === 'switch' ? 'yellow' : 'purple', gender: '', pinCount: 0, cols: 8,
-          partNumber: 'Universal plug', buildable: true, single: true, statusLabel: 'New sensor · universal plug',
-          signals: [{ id: c.id + '_s', label: c.name, kind: c.kind, pin: null, blocked: false, detail: 'User-added sensor on the universal plug' }] });
+          partNumber:'Unknown',buildable:false,userAdded:true,single:true,statusLabel:'Complete sensor wire count and evidence required',
+          signals: [{ id: c.id + '_s', label: c.name, kind:c.kind,pin:null,blocked:true,detail:'User-added sensor; complete wire count and exact wiring not documented' }] });
       });
     }
     function addSensor() {
@@ -1457,24 +1782,24 @@ function showPlugDetails(id, trigger){
       try { localStorage.setItem('sofiCustom', JSON.stringify(all)); } catch (e) { /* storage unavailable */ }
       nameEl.value = '';
       renderAll();
-      showToast(`Added ${name}. Tick Wire on its card to put it on the 40-pin.`);
+      showToast(`Added ${name} as a research candidate. Complete wire count and wiring evidence required.`);
     }
     function slotKind(slot) { return /^TBD/.test(slot.pool) ? 'tbd' : slot.pool === 'Spare' ? 'spare' : 'pool'; }
     function loadSplices() { try { return JSON.parse(localStorage.getItem('sofiSplices') || '{}'); } catch (e) { return {}; } }
     function saveSplices(all) { try { localStorage.setItem('sofiSplices', JSON.stringify(all)); } catch (e) { /* storage unavailable */ } }
     function applySplices() {
       const wires = loadWires()[state.vehicleId] || {};
-      getVehicle().plugs.forEach((p) => p.signals.forEach((s) => { if (!s.blocked && !restrictedSignal(s) && wires[s.id] && !s.pin) { s.pin = wires[s.id]; s.wired = true; } }));
+      getVehicle().plugs.forEach((p) => p.signals.forEach((s) => { if (!signalNeeds(p,s).skip && wires[s.id] && !s.pin) { s.pin = wires[s.id]; s.wired = true; } }));
       syncTwins();
       const mine = loadSplices()[state.vehicleId] || {};
       getVehicle().plugs.forEach((p) => p.signals.forEach((s) => {
-        if (!s.blocked && !restrictedSignal(s) && mine[s.id] && (!s.pin || s.splice)) { s.pin = mine[s.id]; s.splice = true; }
+        if (!signalNeeds(p,s).skip && mine[s.id] && (!s.pin || s.splice)) { s.pin = mine[s.id]; s.splice = true; }
       }));
       syncTwins();
     }
     function setSplice(plugId, sigId, pin) {
-      const s = getVehicle().plugs.find((x) => x.id === plugId).signals.find((x) => x.id === sigId);
-      if (pin && (s.blocked || restrictedSignal(s))) { showToast('No tap: restricted or unverified circuit'); return; }
+      const p=getVehicle().plugs.find(x=>x.id===plugId),s=p?.signals.find(x=>x.id===sigId);if(!s)return;
+      if (pin && signalNeeds(p,s).skip) { showToast('No tap: restricted or unverified circuit'); return; }
       const all = loadSplices();
       all[state.vehicleId] = all[state.vehicleId] || {};
       if (pin) { s.pin = pin; s.splice = true; all[state.vehicleId][sigId] = pin; showToast(`Spliced ${s.label} to SOFI pin ${pin}`); }
@@ -1531,14 +1856,57 @@ function expansionMarkup(plans){
  return '<section class="harness-figure"><strong>Future expansion (unwired)</strong>'+plans.map((p,i)=>'<div class="harness-overview"><div class="harness-terminal"><strong>Reserve '+(i+1)+'</strong><small>Universal connector · '+p.capacity+' positions</small></div><div class="harness-empty-line" aria-label="No electrical connection">×</div><div class="harness-terminal"><strong>Not connected</strong><small>No SOFI pins assigned</small></div></div>').join('')+'<p class="draft-note">User-selected housing capacity only. Part number, terminals, cable routing, protection and electrical design remain unknown.</p></section>';
 }
 
+// Preview is a diagram of selected physical designs, never an inferred electrical pin map.
+function visualHarnessSvg(v){
+ const e=harnessSafe,cut=(s,n=36)=>{s=String(s??'');return s.length>n?s.slice(0,n-1)+'…':s;};
+ const W=1050,left=24,lw=300,ax=470,aw=260,px=778,y0=94;
+ const approved=harnessDraft(v).filter(r=>r.electricalApproved===true&&Number(r.pin)>=1&&Number(r.pin)<=40);
+ const plans=v.plugs.flatMap(p=>{
+   const method=selectedPhysical(v,p),actual=approved.filter(r=>r.plugId===p.id),wires=method?branchWires(v,p,method):[];
+   const o=wires.length?method:null;if(!o&&!actual.length)return [];
+   return [{p,o,wires,actual}];
+ });
+ let end=y0;
+ const positions=plans.map(({wires,actual})=>{const y=end;end+=Math.max(74,58+wires.length*17,58+actual.length*16);return y;});
+ const H=Math.max(645,end+55);
+ const rect=(x,y,w,h,fill,stroke='#7396b4')=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="6" fill="'+fill+'" stroke="'+stroke+'"/>';
+ const txt=(x,y,t,size=14,color='#f4faff')=>'<text x="'+x+'" y="'+y+'" fill="'+color+'" font-size="'+size+'">'+e(t)+'</text>';
+ const curve=(x1,y1,x2,y2,color,dashed)=>'<path class="'+(dashed?'candidate-curve':'approved-curve')+'" d="M '+x1+' '+y1+' C '+(x1+53)+' '+y1+', '+(x2-53)+' '+y2+', '+x2+' '+y2+'" fill="none" stroke="'+color+'" stroke-width="3"'+(dashed?' stroke-dasharray="7 6"':'')+'/>';
+ const pos=n=>({x:px+(n>20?132:0),y:112+((n-1)%20)*25});
+ let cards='',paths='',ports='';
+ plans.forEach(({p,o,wires,actual},i)=>{
+  const y=positions[i],color=PROV_COLORS[p.prov]?.hex||'#9fb8ce';
+  cards+=rect(left,y,lw,55,'#163b60',color)+txt(left+12,y+20,cut(p.title,38),13)+txt(left+12,y+40,cut(p.partNumber||'Housing unknown',42),11,'#cfe1ef');
+  if(o){
+   const h=45+wires.length*17, chosen=wires.length>0;
+   cards+=rect(ax,y,aw,h,'#173b60',color)+txt(ax+10,y+17,cut((o.kind==='plug-and-play-design'?'OEM plug':'Universal plug')+' · '+wires.length+'-pin branch',34),12)+txt(ax+10,y+34,chosen?'Unassigned adapter · no SOFI pin':'Choose documented conductors',11,'#dbeafe');
+   for(const [j,s] of wires.entries())cards+=txt(ax+10,y+50+j*17,cut(s.label+' · '+s.cavity,40),11);
+   if(chosen)for(const [j,w] of wires.entries())paths+=curve(left+lw,y+15+j*5,ax,y+46+j*17,color,true);
+  }
+  for(const [j,r] of actual.entries()){const t=pos(Number(r.pin));paths+=curve(left+lw,y+27+j*3,t.x,t.y,color,false);}
+ });
+ if(!plans.length)cards+=rect(left,112,705,86,'#163b60')+txt(left+16,140,'No connection methods selected',17)+txt(left+16,165,'Choose Connect on an eligible vehicle plug to add a design.',13)+txt(left+16,184,'Unknown wiring remains visible in research but is not connected.',12);
+ for(const slot of SOFI_40PIN){const q=pos(slot.pin),on=approved.some(x=>Number(x.pin)===slot.pin);ports+=rect(q.x,q.y-13,125,21,on?'#1b5761':'#204974')+txt(q.x+6,q.y+2,'P'+slot.pin+'  '+cut(slot.pool,17),10);}
+ const head=txt(24,32,'Visual harness · design overview',21)+txt(24,55,approved.length+' approved connections · dashed paths stop at unassigned adapters',12,'#dbeafe')+txt(24,78,'Vehicle plugs',14)+txt(ax,78,'SOFI-side physical plans',14)+txt(px,78,'SOFI 40-pin · logical',14);
+ return '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Visual harness. Electrical paths only to approved pins." class="visual-harness-svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="system-ui,sans-serif"><rect width="100%" height="100%" rx="14" fill="#204974"/>'+head+paths+cards+ports+'</svg>';
+}
+function visualHarnessWindow(v){return '<div class="visual-harness-scroll" role="region" aria-label="Visual harness; scroll horizontally" tabindex="0">'+visualHarnessSvg(v)+'</div>';}
+function plannedAdaptersMarkup(v){
+ const plans=v.plugs.flatMap(p=>{const o=selectedPhysical(v,p),wires=o?branchWires(v,p,o):[];return o&&wires.length?[{p,o,wires}]:[]});
+ if(!v.plugs.length)return '';
+ return '<div class="planned-adapters"><strong>SOFI-side branch connectors</strong>'+
+ (plans.length?plans.map(({p,o,wires})=>'<div class="planned-adapter"><b>'+harnessSafe(p.title)+'</b><small>'+(o.kind==='plug-and-play-design'?'OEM plug':'Universal plug')+' · '+wires.length+'-pin branch</small><div class="branch-housing" role="img" aria-label="'+wires.length+'-position branch connector, design layout only">'+wires.map((w,i)=>'<span class="branch-cavity" title="'+harnessSafe(w.label)+'">'+(i+1)+'</span>').join('')+'</div><div class="branch-wire-list">'+wires.map((w,i)=>'<div><span>'+(i+1)+'</span><span>'+harnessSafe(w.label)+' <small>Vehicle pin '+harnessSafe(w.cavity)+'</small></span></div>').join('')+'</div><small class="branch-unassigned">Planned · not assigned to SOFI 40-pin</small></div>').join(''):'<p class="branch-empty">No branch selected. Connect an eligible vehicle plug on the left. Unverified wiring stays locked.</p>')+
+ '</div>';
+}
+
 function harnessDraft(v) {
   return v.plugs.flatMap(p=>p.signals.map(s=>{
     const slot=SOFI_40PIN.find(x=>x.pin===s.pin), needs=signalNeeds(p,s), locked=s.blocked||restrictedSignal(s);
     const assigned=slot&&slotKind(slot)==='pool'&&!locked&&(s.wired||s.splice)&&!needs.skip&&(p.buildable||s.splice);
-    return {plug:p.title,housing:p.partNumber,signal:s.label,pin:assigned?String(s.pin):'',pool:assigned?slot.pool:'',type:needs.type,paired:!!s.pair,method:assigned?(s.splice?'Manual splice draft':'Harness draft'):'',status:assigned?'Draft assignment':locked?'Locked / reference only':needs.skip?needs.hint:s.pin?'Not an approved assignment':'Unassigned'};
+    return {plug:p.title,plugId:p.id,electricalApproved:!!(assigned&&s.interfaceApproval?.approved===true),housing:p.partNumber,signal:s.label,pin:assigned?String(s.pin):'',pool:assigned?slot.pool:'',type:needs.type,paired:!!s.pair,method:assigned?(s.splice?'Manual splice draft':'Harness draft'):'',status:assigned?'Draft assignment':locked?'Locked / reference only':needs.skip?needs.hint:s.pin?'Not an approved assignment':'Unassigned'};
   }));
 }
-const harnessDocStyles='.harness-doc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;margin-top:12px}.harness-doc-grid>section{min-width:0;border:1px solid #64748b;border-radius:12px;padding:12px}.harness-doc-grid h3{margin:0 0 8px;font-weight:700}.harness-doc-grid a{display:inline-flex;align-items:center;margin-top:12px;padding:7px 0;min-height:44px;color:#7dd3fc;font-size:14px;text-decoration:underline;text-underline-offset:4px}.harness-doc-grid p{margin:6px 0}.harness-figure{margin:8px 0;border:1px solid #64748b;padding:8px;border-radius:6px;overflow-wrap:anywhere;break-inside:avoid}.harness-figure figcaption{font-weight:600}.harness-row{display:grid;grid-template-columns:minmax(0,1fr) 32px minmax(0,1fr);align-items:center;gap:4px;margin-top:5px}.harness-terminal{border:1px solid #64748b;border-radius:4px;padding:5px;font-size:.85em}.harness-trace{width:100%;border-top:2px dashed currentColor}.harness-schematic .harness-terminal:first-child::before{content:"○ ";font-weight:bold}.harness-schematic .harness-terminal:last-child::before{content:"□ ";font-weight:bold}.harness-details{margin-top:8px;font-size:.85em}.harness-details summary{cursor:pointer}.harness-overview{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);align-items:center;gap:4px;margin:8px 0}.harness-terminal strong{display:block}.harness-terminal small{display:block;margin-top:4px}.draft-note{font-size:.75em;opacity:.85;margin-top:5px}.harness-empty-line{font-size:20px;text-align:center;opacity:.7}.harness-pin-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.harness-pin-chips span{border:1px solid #64748b;padding:2px 4px;border-radius:3px;font-size:.8em;font-weight:600}.harness-figure:not(.harness-schematic) .harness-terminal{padding:8px}.harness-icon{width:38px;height:26px;display:block;margin:0 auto 5px;color:#8ebee3}.harness-pin-map{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;margin:6px 0;padding:4px;border:1px solid #64748b;border-radius:4px}.harness-pin-map i{display:block;height:5px;border:1px solid #64748b;border-radius:1px}.harness-pin-map i.active{background:#38bdf8;border-color:#38bdf8}';
+const harnessDocStyles='.visual-harness-scroll{width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;border-radius:8px}.visual-harness-svg{display:block;width:1050px;min-width:1050px;max-width:none;height:auto}.planned-adapters{padding:10px;background:#173b60;border-bottom:1px solid #7396b4;font-size:13px}.planned-adapter{border:1px solid #7396b4;padding:8px;border-radius:6px;margin-top:6px}.branch-housing{display:flex;flex-wrap:wrap;gap:4px;padding:7px 10px;margin:8px 0;border:2px solid #93c5fd;border-radius:6px;width:fit-content;max-width:100%;background:#0b2746}.branch-cavity{display:grid;place-items:center;border:1px solid #7dd3fc;background:#1b507b;color:#e0f2fe;width:24px;height:24px;border-radius:4px;font-size:11px;font-weight:700}.branch-wire-list>div{display:flex;align-items:center;gap:8px;border-top:1px solid #46698a;padding:5px 0;font-size:12px}.branch-wire-list>div>span:first-child{display:grid;place-items:center;width:20px;height:20px;border-radius:4px;background:#245e88;color:#e0f2fe;flex:none}.branch-unassigned{color:#fcd34d!important;margin-top:4px}.branch-empty{font-size:12px;color:#dbeafe;margin:5px 0 0}.planned-adapter small,.inline-splice-choices small{display:block;color:#dbeafe;font-size:11px}.inline-splice-choices{padding:10px;font-size:12px;background:#173b60}.inline-splice-choices label{display:flex;align-items:center;gap:8px;min-height:40px}.inline-splice-choices input{flex:none;accent-color:#38bdf8}@media print{.visual-harness-scroll{overflow:visible!important;break-inside:avoid}.visual-harness-svg{width:100%!important;min-width:0!important;max-width:100%!important;max-height:470px;height:auto}.visual-harness-svg text{fill:#102d4a!important}.visual-harness-svg rect{fill:#f2f7fc!important}.visual-harness-svg .candidate-curve{stroke-width:2.4}}.harness-doc-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}.harness-doc-grid>section{min-width:0;border:1px solid #64748b;border-radius:12px;padding:12px}.harness-doc-grid h3{margin:0 0 8px;font-weight:700}.harness-doc-grid a{display:inline-flex;align-items:center;margin-top:12px;padding:7px 0;min-height:44px;color:#7dd3fc;font-size:14px;text-decoration:underline;text-underline-offset:4px}.harness-doc-grid p{margin:6px 0}.harness-figure{margin:8px 0;border:1px solid #64748b;padding:8px;border-radius:6px;overflow-wrap:anywhere;break-inside:avoid}.harness-figure figcaption{font-weight:600}.harness-row{display:grid;grid-template-columns:minmax(0,1fr) 32px minmax(0,1fr);align-items:center;gap:4px;margin-top:5px}.harness-terminal{border:1px solid #64748b;border-radius:4px;padding:5px;font-size:.85em}.harness-trace{width:100%;border-top:2px dashed currentColor}.harness-schematic .harness-terminal:first-child::before{content:"○ ";font-weight:bold}.harness-schematic .harness-terminal:last-child::before{content:"□ ";font-weight:bold}.harness-details{margin-top:8px;font-size:.85em}.harness-details summary{cursor:pointer}.harness-overview{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);align-items:center;gap:4px;margin:8px 0}.harness-terminal strong{display:block}.harness-terminal small{display:block;margin-top:4px}.draft-note{font-size:.75em;opacity:.85;margin-top:5px}.harness-empty-line{font-size:20px;text-align:center;opacity:.7}.harness-pin-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.harness-pin-chips span{border:1px solid #64748b;padding:2px 4px;border-radius:3px;font-size:.8em;font-weight:600}.harness-figure:not(.harness-schematic) .harness-terminal{padding:8px}.harness-icon{width:38px;height:26px;display:block;margin:0 auto 5px;color:#8ebee3}.harness-pin-map{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;margin:6px 0;padding:4px;border:1px solid #64748b;border-radius:4px}.harness-pin-map i{display:block;height:5px;border:1px solid #64748b;border-radius:1px}.harness-pin-map i.active{background:#38bdf8;border-color:#38bdf8}';
 const harnessSafe=x=>String(x??'').replace(/&|[<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function harnessFigure(rows,drawing){
  const e=harnessSafe, assigned=rows.filter(r=>r.pin), gaps=rows.filter(r=>!r.pin);
@@ -1547,7 +1915,7 @@ function harnessFigure(rows,drawing){
  const gapList=gaps.length?'<details class="harness-details"><summary>Unresolved or excluded ('+gaps.length+')</summary><ul>'+gaps.map(r=>'<li>'+e(r.plug)+' · '+e(r.signal)+' · '+e(r.status)+'</li>').join('')+'</ul></details>':'';
  if(!assigned.length){
   const left=drawing?'Vehicle terminal':'Vehicle plugs',right=drawing?'SOFI terminal':'SOFI 40-pin';
-  return '<figure class="harness-figure'+(drawing?' harness-schematic':'')+'"><figcaption>'+ (drawing?'Point-to-point draft':'Harness overview')+'</figcaption><div class="harness-overview"><div class="harness-terminal"><strong>'+left+'</strong><small>'+ (drawing?'Cavity unknown':'No eligible plugs selected')+'</small></div><div class="harness-empty-line" aria-label="No connection assigned">×</div><div class="harness-terminal"><strong>'+right+'</strong><small>No draft pins assigned</small></div></div><p class="draft-note">No verified point-to-point wiring is drawn. Choose eligible draft connections above.</p></figure>'+gapList;
+  return '<figure class="harness-figure'+(drawing?' harness-schematic':'')+'"><figcaption>'+ (drawing?'Point-to-point draft':'Harness overview')+'</figcaption><div class="harness-overview"><div class="harness-terminal"><strong>'+left+'</strong><small>'+ (drawing?'Cavity unknown':'No electrical routes assigned')+'</small></div><div class="harness-empty-line" aria-label="No connection assigned">×</div><div class="harness-terminal"><strong>'+right+'</strong><small>No draft pins assigned</small></div></div><p class="draft-note">No verified point-to-point wiring is drawn. Planned connector hardware is listed separately.</p></figure>'+gapList;
  }
  if(!drawing){
   const groups=new Map();
@@ -1558,8 +1926,8 @@ function harnessFigure(rows,drawing){
 }
 function renderHarnessDocuments(){
  const rows=harnessDraft(getVehicle());
- document.getElementById('harnessVisualInline').innerHTML=harnessFigure(rows,false)+expansionMarkup(getExpansionPlans());
- document.getElementById('harnessWiringInline').innerHTML=harnessFigure(rows,true)+expansionMarkup(getExpansionPlans());
+ document.getElementById('harnessVisualInline').innerHTML=visualHarnessWindow(getVehicle())+expansionMarkup(getExpansionPlans())+physicalPlanMarkup(getVehicle());
+ document.getElementById('harnessWiringInline').innerHTML=harnessFigure(rows,true)+expansionMarkup(getExpansionPlans())+physicalPlanMarkup(getVehicle());
 }
 document.head.append(Object.assign(document.createElement('style'),{textContent:harnessDocStyles}));
 function harnessDocument(v,drawing){
@@ -1567,8 +1935,8 @@ function harnessDocument(v,drawing){
  const safe=x=>String(x??'').replace(/&|[<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const table=(h,rr)=>'<table><thead><tr>'+h.map(x=>'<th>'+safe(x)+'</th>').join('')+'</tr></thead><tbody>'+rr.map(r=>'<tr>'+r.map(x=>'<td>'+safe(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
  const title=drawing?'Production drawing draft':'Printable visual harness';
- const visual=harnessFigure(rows,drawing)+expansionMarkup(getExpansionPlans());
- return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>body{font:14px system-ui;color:#111;margin:18px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #555;padding:6px;text-align:left;overflow-wrap:anywhere}tr,figure{break-inside:avoid}thead{display:table-header-group}.ban{border:2px solid;padding:10px;font-weight:bold}figure{border:1px solid #8395a7;padding:10px;margin:8px 0}figcaption{font-weight:bold;margin-bottom:8px}.net{display:grid;grid-template-columns:minmax(0,1fr) 55px minmax(0,1fr);align-items:center}.end{border:1px solid #253b51;border-radius:4px;padding:7px;overflow-wrap:anywhere}.trace{display:flex;align-items:center}.trace span{width:100%;border-top:2px dashed #385975}small{display:block;margin-top:6px}@media print{button{display:none}body{margin:0}}'+harnessDocStyles+'</style><body><button type="button" onclick="window.print()">Print / Save PDF</button><h1>'+title+'</h1><p class="ban">ENGINEERING DRAFT · NOT RELEASED FOR MANUFACTURE OR INSTALLATION</p><p>'+safe(v.label||v.name)+'</p><p>Selected SOFI assignments only. Lines do not prove vehicle cavity, conductor count, continuity, or electrical approval.</p><h2>'+(drawing?'Wiring diagram':'Visual harness')+'</h2>'+visual+(drawing?'<h2>Connector and assigned-pin schedule</h2>'+table(['Connector group','Housing reference','SOFI cavity'],Array.from(new Map(a.map(r=>[JSON.stringify([r.plug,r.housing,r.pin]),[r.plug,r.housing,r.pin]])).values()))+'<h2>Assigned signal schedule</h2>'+table(['ID','Signal','Vehicle cavity','SOFI cavity','Method','Colour / gauge / length'],a.map((r,i)=>['D'+(i+1),r.signal,'Unknown',r.pin,r.method,'Unknown']))+'<p>Verify connector orientation, individual terminals, returns, supply/protection, wire spec, length, and routing before a separate engineering release. Bus/through pairs are not expanded from single logical assignments. This schedule is not a complete individual-wire BOM.</p>':'')+'</body></html>';
+ const visual=(drawing?harnessFigure(rows,true):visualHarnessWindow(v))+expansionMarkup(getExpansionPlans())+physicalPlanMarkup(v);
+ return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>body{font:14px system-ui;color:#111;margin:18px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #555;padding:6px;text-align:left;overflow-wrap:anywhere}tr,figure{break-inside:avoid}thead{display:table-header-group}.ban{border:2px solid;padding:10px;font-weight:bold}figure{border:1px solid #8395a7;padding:10px;margin:8px 0}figcaption{font-weight:bold;margin-bottom:8px}.net{display:grid;grid-template-columns:minmax(0,1fr) 55px minmax(0,1fr);align-items:center}.end{border:1px solid #253b51;border-radius:4px;padding:7px;overflow-wrap:anywhere}.trace{display:flex;align-items:center}.trace span{width:100%;border-top:2px dashed #385975}small{display:block;margin-top:6px}@media print{button{display:none}body{margin:0}}'+harnessDocStyles+(drawing?'':'@page{size:landscape;margin:12mm}')+'</style><body><button type="button" onclick="window.print()">Print / Save PDF</button><h1>'+title+'</h1><p class="ban">ENGINEERING DRAFT · NOT RELEASED FOR MANUFACTURE OR INSTALLATION</p><p>'+safe(v.label||v.name)+'</p><p>Selected SOFI assignments only. Lines do not prove vehicle cavity, conductor count, continuity, or electrical approval.</p><h2>'+(drawing?'Wiring diagram':'Visual harness')+'</h2>'+visual+(drawing?'<h2>Connector and assigned-pin schedule</h2>'+table(['Connector group','Housing reference','SOFI cavity'],Array.from(new Map(a.map(r=>[JSON.stringify([r.plug,r.housing,r.pin]),[r.plug,r.housing,r.pin]])).values()))+'<h2>Assigned signal schedule</h2>'+table(['ID','Signal','Vehicle cavity','SOFI cavity','Method','Colour / gauge / length'],a.map((r,i)=>['D'+(i+1),r.signal,'Unknown',r.pin,r.method,'Unknown']))+'<p>Verify connector orientation, individual terminals, returns, supply/protection, wire spec, length, and routing before a separate engineering release. Bus/through pairs are not expanded from single logical assignments. This schedule is not a complete individual-wire BOM.</p>':'')+'</body></html>';
 }
 function openHarnessDraft(drawing){
  const v=getVehicle();if(!state.vehicleId||!v.plugs.length){showToast('Choose a vehicle with harness data first');return;}
@@ -1685,6 +2053,7 @@ document.getElementById('exportHarnessDrawing').addEventListener('click',e=>{e.p
     }
     function buildVehicles(grids) {
       const linkedDb = SofiLinked.parse(grids);
+      const mateVerifications=(grids.Connector_Mate_Verification?table(grids.Connector_Mate_Verification,'Route ID'):[]).map(r=>({routeId:r['Route ID'],connectorKey:r['Connector key'],housing:r['Housing part number'],mate:r['Mating housing'],compatible:r.Compatible==='Yes',evidence:r.Evidence,passThroughVerified:r['Pass-through verified']==='Yes'}));
       const t = {};
       for (const [name, key] of Object.entries(NEED)) {
         if (!grids[name]) throw new Error(`Tab "${name}" not found`);
@@ -1753,7 +2122,7 @@ document.getElementById('exportHarnessDrawing').addEventListener('click',e=>{e.p
           sizes.forEach((n) => {
             const pn = pnBySize[n];
             plugs.push(card(`ecuF${n}`, `ECU plug ${n}-pin · Female`, 'blue', [], {
-              partNumber: pn || 'Casing unknown', pinCount: n, cols: Math.ceil(n / 2), gender: 'Female', buildable: Boolean(pn),
+              partNumber: pn || 'Casing unknown', oemHousing:pn||'', oemMate:'', pinCount: n, cols: Math.ceil(n / 2), gender: 'Female', buildable: Boolean(pn),
               statusLabel: pn ? 'Known casing · harness design available; verify mate and taps' : `${n} pins known · casing part number not known` }));
             plugs.push(card(`ecuM${n}`, `ECU plug ${n}-pin · Male (car loom side)`, 'blue',
               [{ id: `${code}_pt${n}`.replace(/\W/g, '_'), label: `${n}-pin pass-through to car loom`, pin: null, blocked: true,
@@ -1769,7 +2138,7 @@ document.getElementById('exportHarnessDrawing').addEventListener('click',e=>{e.p
           if (list.length) plugs.push(card(col, title, prov, list, extra));
         };
         group('Green', 'green', 'Diagnostic plug signals', by('Green').some(([r]) => /J1962/.test(r['Tap Method / Connector']))
-          ? { partNumber: 'SAE J1962', pinCount: 16, layoutConfirmed: true, buildable: true, gender: 'Female', statusLabel: 'Standard OBD-II connector · adapter design available; verify taps' } : {});
+          ? { partNumber: 'SAE J1962', oemHousing:'SAE J1962',oemMate:'', pinCount: 16, layoutConfirmed: true, buildable: true, gender: 'Female', statusLabel: 'Standard OBD-II connector · adapter design available; verify taps' } : {});
         const PLUG_OF = { 'Engine speed': '90980-11392', 'Vehicle speed': '90980-11392', 'Check engine lamp': '90980-11392', 'Gear selector position': '90980-11392',
           'Coolant temperature': '90980-11391', 'Intake air temperature': '90980-11391', 'Fuel temperature': '90980-11391',
           'Boost pressure': '90980-11391', 'Throttle position': '90980-11391' };
@@ -1825,7 +2194,7 @@ document.getElementById('exportHarnessDrawing').addEventListener('click',e=>{e.p
             })),{statusLabel:'Reference only · not a confirmed tap'}));
           }
         };
-        if (knownEcu) addReference('ecuRef','ECU pinout reference','blue',pinRecords.filter(q=>q['ECU part number']===ecu),'Connector ID');
+        if (knownEcu) addReference('ecuRef','ECU pinout reference','blue',pinRecords.filter(q=>q['ECU part number']===ecu&&(!referenceCavityCount(q['Connector ID'])||plugs.filter(p=>p.prov==='blue'&&p.gender==='Female'&&p.pinCount===referenceCavityCount(q['Connector ID'])).length!==1)),'Connector ID');
         addReference('clusterRef','Dashboard pinout reference','yellow',clusterRecords.filter(q=>q['Cluster part number'] && !/^unknown/i.test(q['Cluster part number']) && clusterLinks.some(l=>l['Cluster part number']===q['Cluster part number'] && l.Variant===q.Variant)),'Connector ID');
         // BR9 platform research is visible as reference, never as verified fitment.
         if (['BR9A569','BR9 (JDM Spec)'].includes(code)) {
@@ -1850,26 +2219,113 @@ document.getElementById('exportHarnessDrawing').addEventListener('click',e=>{e.p
           ABS_VDC_MODULE:['ABS / VDC module','gray'],
           OTHER_MODULE:['Other module','gray']
         };
-        if(!t.Signals.some(r=>rows.includes(r))) {
-          const linked=SofiLinked.vehicle(linkedDb,{...meta,ecu:''});
-          const byRoute=new Map();
-          for(const item of linked.signals)for(const {route,proposal} of item.routes){
-            if(route.Route==='ECU_HARNESS')continue;
-            const list=byRoute.get(route.Route)||new Map();
-            const label=item.definition?.Name||item.instance['Signal ID'];
-            const key=item.instance['Signal ID'];
-            if(!list.has(key))list.set(key,{id:code+'_'+esc(route.Route)+'_'+esc(key),label:esc(label),pin:null,blocked:true,researchProposal:proposal,detail:esc((route.Route==='ABS_VDC_MODULE'?'Safety-critical: reference only; no tap. ':'Reference only; no tap approved. ')+(route['Verification status']||''))});
-            byRoute.set(route.Route,list);
+        const legacyFound=t.Signals.some(r=>rows.includes(r)), linked=SofiLinked.vehicle(linkedDb,{...meta,ecu:''}),byRoute=new Map(),directs=[];
+        const normalized=x=>un(x).trim().toLowerCase();
+        for(const item of linked.signals)for(const rr of item.routes){
+          const {route,proposal}=rr,label=item.definition?.Name||item.instance['Signal ID'];
+          if(route.Route==='DIRECT_SENSOR'){
+            const exact=/^(exact variant|vehicle|vehicle variant|variant|model code|vehicle research candidate)$/i.test(item.instance['Scope type']||'')&&item.instance['Applicability key']===meta.code;
+            if(exact||!legacyFound)directs.push({item,rr,label,exact});continue;
           }
-          for(const [route,items] of byRoute){
-            const [title,prov] = displayRoutes[route] || ['Other module','gray'];
-            plugs.push(card('linked_'+esc(route),title+' · research',prov,[...items.values()],{buildable:false,statusLabel:route==='ABS_VDC_MODULE'?'Safety-critical reference · no tap':'Documented candidates · no tap approved'}));
+          const exact=/^(exact variant|vehicle|vehicle variant|variant|model code|vehicle research candidate)$/i.test(item.instance['Scope type']||'')&&item.instance['Applicability key']===meta.code;
+          if(route.Route==='ECU_HARNESS'&&!exact)continue;
+          if(legacyFound&&!exact)continue;
+          const routeType=route.Route,[routeTitle,prov]=displayRoutes[routeType]||[routeType==='ECU_HARNESS'?'ECU':'Other module',routeType==='ECU_HARNESS'?'blue':'gray'];
+          // Housing part reference is distinct from the verified mating connector and wire map.
+          const housings=[...new Set((rr.links||[]).map(l=>l.info?.['Housing part number']).filter(hasEvidence))];
+          const housing=exact&&housings.length===1?housings[0]:'';
+          const mates=[...new Set((rr.links||[]).filter(l=>l.info?.['Housing part number']===housing&&SofiLinked.confirmed(l.info?.['Verification status'])&&SofiLinked.confirmed(l.link?.['Verification status'])).map(l=>l.info?.['Mating housing']).filter(hasEvidence))];
+          const mate=mates.length===1?mates[0]:'';
+          const ap={vehicleKey:meta.code,instance:item.instance,route,wires:rr.wires,links:rr.links,rules:linkedDb.Splice_Connector_Rules,mateVerifications,exact};
+          const signal={id:code+'_linked_'+esc(route['Route ID']||item.instance['Instance ID']),label:esc(label),pin:null,blocked:true,physicalSource:ap,detail:esc((routeType==='ABS_VDC_MODULE'?'Safety-critical: reference only; no tap. ':'Connection requires engineering review. ')+(route['Verification status']||''))};
+          // Reuse exactly identified connector cards, not another card with the same signal name.
+          const target=housing?plugs.filter(p=>p.prov===prov&&p.partNumber===housing&&p.gender!=='Male'):[]; 
+          if(target.length===1&&routeType!=='ABS_VDC_MODULE'){
+            const p=target[0];p.oemHousing=housing;p.oemMate=mate||p.oemMate||'';
+            const matching=p.signals.filter(x=>normalized(x.label)===normalized(label));
+            if(matching.length===1){const m=matching[0];m.physicalSources=[...(m.physicalSources||[m.physicalSource].filter(Boolean)),ap];}
+            else p.signals.push(signal);
+            continue;
+          }
+          // For unnamed exact routes, avoid duplicating already-present same-provenance legacy display.
+          if(!housing&&legacyFound&&['green','blue','yellow'].includes(prov)){
+            const matching=plugs.filter(p=>p.prov===prov).flatMap(p=>p.signals).filter(s=>normalized(s.label)===normalized(label));
+            if(matching.length===1){const m=matching[0];m.physicalSources=[...(m.physicalSources||[m.physicalSource].filter(Boolean)),ap];continue;}
+          }
+          const groupKey=routeType+'|'+housing,key=item.instance['Instance ID']||item.instance['Signal ID'];
+          const entry=byRoute.get(groupKey)||{routeType,routeTitle,prov,housing,mate,items:new Map()};
+          if(entry.mate!==mate)entry.mate='';
+          if(!entry.items.has(key))entry.items.set(key,signal);
+          byRoute.set(groupKey,entry);
+        }
+        const directNames=new Map();for(const d of directs){const key=normalized(d.label);directNames.set(key,(directNames.get(key)||0)+1);}
+        for(const {item,rr,label,exact} of directs){
+          const {route,proposal,wires,links}=rr,count=Number(item.instance['Documented complete wire count']);
+          const rule=linkedDb.Splice_Connector_Rules.find(r=>Number(r['Wire count'])===count);
+          const ap={vehicleKey:meta.code,instance:item.instance,route,wires,rule,rules:linkedDb.Splice_Connector_Rules,links,mateVerifications,exact};
+          const uniqueHousing=[...new Set((links||[]).map(l=>l.info?.['Housing part number']).filter(hasEvidence))];
+          const housing=exact&&uniqueHousing.length===1?uniqueHousing[0]:'';
+          const mates=[...new Set((links||[]).filter(l=>l.info?.['Housing part number']===housing&&SofiLinked.confirmed(l.info?.['Verification status'])&&SofiLinked.confirmed(l.link?.['Verification status'])).map(l=>l.info?.['Mating housing']).filter(hasEvidence))];
+          const mate=mates.length===1?mates[0]:'';
+          const matches=plugs.filter(p=>p.prov==='purple'&&p.signals.length===1&&normalized(p.signals[0].label)===normalized(label));
+          if(exact&&directNames.get(normalized(label))===1&&matches.length===1){
+            matches[0].signals[0].physicalSource=ap;matches[0].signals[0].researchProposal=proposal;
+            if(housing){matches[0].oemHousing=housing;matches[0].oemMate=mate;matches[0].partNumber=housing;matches[0].statusLabel='Listed housing candidate · verify fit and wiring';}
+          }else{
+            const key=String(item.instance['Instance ID']||route['Route ID']).replace(/[^\w-]/g,'_');
+            const title=esc(label)+(directNames.get(normalized(label))>1?' · '+esc(item.instance['Physical location']||'location unknown'):'');
+            plugs.push(card('direct_'+key,title,'purple',[{id:code+'_direct_'+key,label:esc(label),pin:null,blocked:true,researchProposal:proposal,physicalSource:ap,detail:esc((route['Verification status']||'Unknown')+' · Read-only candidate; no tap approved')}],{single:true,partNumber:housing||'Plug unknown',oemHousing:housing,oemMate:mate,buildable:false,statusLabel:'Research candidate; no tap approved'}));
           }
         }
-        out[code] = { id: code, name, banner: null, plugs, allPlugs:plugs, meta, linkedDb, ecuChoices:SofiLinked.ecuOptions(linkedDb,meta.code,meta.ecu) };
+        for(const [key,entry] of byRoute){
+          const {routeType,routeTitle,prov,housing,mate,items}=entry;
+          plugs.push(card('linked_'+key.replace(/[^\w-]/g,'_'),routeTitle+(housing?' · '+esc(housing):' · research'),prov,[...items.values()],{buildable:false,partNumber:housing||'Plug unknown',oemHousing:routeType==='ABS_VDC_MODULE'?'':housing,oemMate:mate,statusLabel:routeType==='ABS_VDC_MODULE'?'Safety-critical reference · no tap':housing?'Listed housing candidate · verify fit and wiring':'Documented candidates · no tap approved'}));
+        }
+        out[code] = { id: code, name, banner: /^LOGIC_TEST/.test(code)?'FICTIONAL LOGIC TEST ONLY — not vehicle wiring.':null, plugs, allPlugs:plugs, meta, linkedDb, ecuChoices:SofiLinked.ecuOptions(linkedDb,meta.code,meta.ecu) };
       });
       return out;
     }
+    let setupRecords={},setupByMember=new Map();
+function makeSetups(data){
+ const groups=new Map(),byMember=new Map(),setups={};
+ const norm=x=>String(x??'').trim().toLowerCase().replace(/\s+/g,' ');
+ const available=x=>x&&!/^(unknown|n\/a|none)(\b|$)/.test(x);
+ for(const v of Object.values(data)){
+  const m=v.meta,fields=[m.make,m.model,m.years,m.engine,m.gear,m.gbcode].map(norm);
+  const key=JSON.stringify(fields.slice(0,5).every(available)?fields:[...fields,v.id]);
+  if(!groups.has(key))groups.set(key,[]);groups.get(key).push(v);
+ }
+ for(const [key,group] of groups){
+  const g=group.slice().sort((a,b)=>a.id.localeCompare(b.id));
+  const v=g[0],m=v.meta,gb=m.gbcode&&m.gbcode!=='Unknown'?' '+m.gbcode:'';
+  const label=[m.make+' '+m.model,m.years,m.engine,m.gear+gb].filter(Boolean).join(' · ');
+  if(g.length===1){v.label=label;setups[v.id]=v;byMember.set(v.id,v.id);continue;}
+  const id='setup:'+encodeURIComponent(key),parts=new Map(),routes=new Map();
+  for(const x of g){
+   byMember.set(x.id,id);x.label=label;
+   for(const c of x.ecuChoices.candidates){
+    const part=String(c.part||'').trim().toUpperCase();
+    if(part&&!parts.has(part))parts.set(part,{part,verified:false,status:'Setup-level candidate; exact applicability unknown'});
+   }
+   for(const p of x.allPlugs){
+    if(!p.signals.length&&!(p.prov==='blue'&&p.gender==='Female'&&p.pinCount))continue;
+    const ecuPart=p.prov==='blue'?String(x.meta.ecu||'').trim().toUpperCase():'';
+    if(p.prov==='blue'&&(!ecuPart||!x.ecuChoices.candidates.some(c=>String(c.part).trim().toUpperCase()===ecuPart)))continue;
+    const pk=JSON.stringify([p.prov,p.title,ecuPart,p.gender||'',p.pinCount||0]);
+    if(!routes.has(pk))routes.set(pk,{title:p.title,prov:p.prov,ecuPart,gender:p.gender||'',pinCount:p.pinCount||0,housings:new Set(),signals:new Map()});
+    const r=routes.get(pk);r.housings.add(p.oemHousing||'');for(const sig of p.signals)if(!r.signals.has(sig.label))r.signals.set(sig.label,{label:sig.label});
+   }
+  }
+  const plugs=[...routes.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,r],i)=>{const candidate=r.housings.size===1?[...r.housings][0]:'';return ({
+    id:'setupRoute_'+i,title:r.title,subtitle:'Reported on related model codes; verify exact applicability',prov:r.prov,ecuPart:r.ecuPart,gender:r.gender,pinCount:r.pinCount,cols:Math.ceil(r.pinCount/2)||8,partNumber:candidate||'Unknown',oemHousing:candidate,oemMate:'',
+    buildable:false,statusLabel:candidate?'Catalogue housing candidate; mating fit unverified':'Setup-level candidate; no tap approved',
+    signals:[...r.signals.values()].sort((a,b)=>a.label.localeCompare(b.label)).map((sig,j)=>({id:'setupRoute_'+i+'_'+j,label:sig.label,blocked:true,pin:null,detail:'Reported on a related variant. Exact fitment, pinout and approval unknown.'}))
+  });});
+  setups[id]={id,label,name:label,memberIds:g.map(x=>x.id),meta:{...m,code:'',ecu:'',diagnosticLocation:''},banner:null,allPlugs:plugs,plugs,linkedDb:v.linkedDb,ecuChoices:{candidates:[...parts.values()].sort((a,b)=>a.part.localeCompare(b.part)),details:[],auto:'',noEcu:!parts.size&&g.every(x=>x.ecuChoices.noEcu)}};
+ }
+ return {setups,byMember};
+}
+
     function showEcu(car) {
       const panel=document.getElementById('ecuChooser'), select=document.getElementById('ecuSelect');
       panel.classList.toggle('hidden',!car?.linkedDb);
@@ -1878,21 +2334,25 @@ document.getElementById('exportHarnessDrawing').addEventListener('click',e=>{e.p
       select.replaceChildren();
       const option=(value,label,disabled=false)=>{const el=document.createElement('option');el.value=value;el.textContent=label;el.disabled=disabled;select.append(el);};
       const needsChoice=choices.candidates.length>1;
-      if(needsChoice)option('__choose__','Choose ECU…',true);
+      if(needsChoice)option('__choose__','Select ECU / wiring…',true);
       option('',choices.noEcu?'No engine ECU':'ECU unknown');
       const photoSample=c=>/photo.verified|photo.confirmed|verified.*(?:one vehicle|sample)|observed.*(?:photo|label)/i.test(c?.status||'');
       if(!choices.noEcu)for(const c of choices.candidates)option(c.part,c.part+(photoSample(c)?' · photo-confirmed example':c.verified?' · verified':' · candidate'));
-      const selected=car.selectedEcu??choices.auto;
-      select.value=needsChoice&&car.selectedEcu===undefined&&!choices.auto?'__choose__':selected;
+      const selected=effectiveEcu(car);
+      select.value=needsChoice&&car.selectedEcu!==''&&!selected?'__choose__':selected;
       select.disabled=choices.noEcu;
       const candidate=choices.candidates.find(c=>c.part===selected);
-      const msg=choices.noEcu?'No engine ECU documented for this exact variant.':photoSample(candidate)?'ECU label verified on one vehicle of this exact model. Confirm it matches yours. Wiring and mating connectors require separate verification.':candidate?.verified?'Exact variant match documented. Tap approval remains separate.':candidate?'Candidate only. ECU-specific wiring stays locked.':select.value==='__choose__'?'Choose a candidate or ECU unknown. Other access routes stay available.':choices.candidates.some(photoSample)?'Photo-confirmed ECU example available. Choose it only if the label matches your vehicle.':'ECU not verified. Diagnostic, dashboard, direct sensor and other module routes stay available.';
+      let msg=choices.noEcu?'No engine ECU documented for this exact variant.':photoSample(candidate)?'ECU label verified on one vehicle of this exact model. Confirm it matches yours. Wiring and mating connectors require separate verification.':candidate?.verified?'Exact variant match documented. Tap approval remains separate.':candidate?'Candidate only. ECU-specific wiring stays locked.':select.value==='__choose__'?'Choose a candidate or ECU unknown. Other access routes stay available.':choices.candidates.some(photoSample)?'Photo-confirmed ECU example available. Choose it only if the label matches your vehicle.':'ECU not verified. Diagnostic, dashboard, direct sensor and other module routes stay available.';
+      if(car.memberIds){
+        msg=choices.noEcu?'No engine ECU listed for these model codes.':candidate?'Selected ECU is a candidate for this car setup. Exact model code is optional; all reference wiring stays locked.':'Choose the ECU number on your label or leave Unknown. Other access routes remain available.';
+        if(candidate&&!car.allPlugs.some(p=>p.prov==='blue'&&p.ecuPart===selected))msg+=' No ECU pinout documented for this part.';
+      }
       document.getElementById('ecuStatus').textContent=msg;
       const loc=choices.details.find(x=>/ecu.*location|location.*ecu/i.test(x.Field));
       const help=choices.details.find(x=>/ecu.*(?:label|confirm|check|photo)|(?:label|confirm|check|photo).*ecu/i.test(x.Field));
       document.getElementById('ecuLocation').textContent=choices.noEcu?'':('Location: '+(loc?.Value||'Unknown. Check variant-specific factory documentation.')+(loc?.Value&&!SofiLinked.confirmed(loc.Status)?' · '+(loc.Status||'Unverified'):''));
       document.getElementById('ecuCheck').textContent=choices.noEcu?'':(help?.Value||'Compare the ECU label part number with the candidates. If the label is not accessible, leave Unknown; don’t unplug the ECU.');
-      car.plugs=car.allPlugs.filter(p=>p.prov!=='blue'||(candidate&&selected===car.meta.ecu));
+      car.plugs=car.memberIds?car.allPlugs.filter(p=>p.prov!=='blue'||(candidate&&p.ecuPart===selected)):car.allPlugs.filter(p=>p.prov!=='blue'||(candidate&&selected===car.meta.ecu));
     }
     document.getElementById('ecuSelect').addEventListener('change',e=>{
       const car=VEHICLES[state.vehicleId];if(!car)return;
@@ -1911,7 +2371,12 @@ document.getElementById('exportHarnessDrawing').addEventListener('click',e=>{e.p
       state.vehicleId = id;
       showEcu(r);
       state.selection = null;
-      document.getElementById('vehicleSelect').value = id;
+      const groupId=setupByMember.get(id)||id,group=setupRecords[groupId];
+      document.getElementById('vehicleSelect').value=groupId;
+      const model=document.getElementById('modelCodeSelect');
+      document.getElementById('modelCodePicker').classList.toggle('hidden',!group?.memberIds);
+      if(group?.memberIds){fill(model,'Model code not known',group.memberIds.map(k=>[k,VEHICLES[k].meta.code]));model.value=id===groupId?'':id;model.dataset.group=groupId;document.getElementById('modelCodeSummary').textContent=id===groupId?'Exact model code (optional)':'Exact model: '+VEHICLES[id].meta.code;document.getElementById('modelCodePicker').open=id!==groupId;}
+      else {model.replaceChildren();model.dataset.group='';}
       document.getElementById('diagramArea').classList.toggle('hidden', !id);
       document.getElementById('legendCard').classList.toggle('hidden', !id);
       document.getElementById('harnessDocuments').classList.toggle('hidden', !id);
@@ -1924,11 +2389,17 @@ document.getElementById('exportHarnessDrawing').addEventListener('click',e=>{e.p
     document.getElementById('btnVehicleResearch').addEventListener('click', () => {
       const car = VEHICLES[state.vehicleId];
       if (!car?.linkedDb) return;
-      SofiLinked.render(document.getElementById('linkedResearch'), SofiLinked.vehicle(car.linkedDb,{...car.meta,ecu:car.selectedEcu??car.ecuChoices.auto}));
+      if(car.memberIds){document.getElementById('linkedResearch').textContent='Model code not known. The harness shows independent reference candidates only. Select an optional exact model code if you know it, to see applicable evidence.';}
+      else SofiLinked.render(document.getElementById('linkedResearch'), SofiLinked.vehicle(car.linkedDb,{...car.meta,ecu:effectiveEcu(car)}));
       document.getElementById('researchDialog').showModal();
     });
     document.getElementById('btnCloseResearch').addEventListener('click', () => document.getElementById('researchDialog').close());
     document.getElementById('vehicleSelect').addEventListener('change', (e) => showCar(e.target.value));
+    document.getElementById('modelCodeSelect').addEventListener('change',e=>{
+      const previous=VEHICLES[state.vehicleId]?.selectedEcu,target=e.target.value||e.target.dataset.group,car=VEHICLES[target];if(!car)return;
+      if(previous!==undefined&&(previous===''||car.ecuChoices.candidates.some(c=>c.part===previous)))car.selectedEcu=previous;
+      showCar(target);
+    });
     Object.keys(VEHICLES).forEach((k) => delete VEHICLES[k]); // start empty
     showCar('');
     const FILTERS = [['make', 'Brand'], ['model', 'Model'], ['gear', 'Automatic / Manual'], ['year', 'Year'], ['fuel', 'Fuel'], ['engine', 'Engine']];
@@ -1969,29 +2440,12 @@ document.getElementById('exportHarnessDrawing').addEventListener('click',e=>{e.p
         sel.value = fsel[k] || '';
       });
       const matched = cars.filter((v) => matches(v));
-      const groups = new Map();
-      matched.forEach((v) => {
-        const m = v.meta;
-        const candidateKey=(v.ecuChoices?.candidates||[]).map(c=>[c.part,c.status,c.verified].join(':')).sort().join(';');
-        const key = [m.make,m.model,m.years,m.engine,m.gear,m.gbcode,m.ecu,candidateKey].join('|');
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push(v);
-      });
-      const list = [];
-      groups.forEach((g) => {
-        const v = g[0], m = v.meta;
-        const gb = m.gbcode && m.gbcode !== 'Unknown' ? ' ' + m.gbcode : '';
-        v.label = `${m.make} ${m.model} · ${m.years} · ${m.engine} · ${m.gear}${gb}` + (g.length > 1 ? ` (${g.length} model codes)` : ` · ${m.code}`);
-        v.banner = g.length > 1 ? 'Same setup for model codes: ' + g.map((x) => x.meta.code).join(', ') : v.banner;
-        list.push(v);
-      });
-      const carSel = document.getElementById('vehicleSelect');
-      carSel.innerHTML = `<option value="">Select your car (${list.length} setup${list.length === 1 ? '' : 's'})…</option>` +
-        list.map((v) => `<option value="${v.id}">${v.label}</option>`).join('');
-      const cnt = document.getElementById('carCount');
-      cnt.textContent = `${list.length} distinct setups (${matched.length} of ${cars.length} sheet rows). Identical cars are merged.`;
-      if (!list.some((v) => v.id === state.vehicleId)) showCar('');
-      else carSel.value = state.vehicleId;
+      const ids=[...new Set(matched.map(v=>setupByMember.get(v.id)))],list=ids.map(id=>setupRecords[id]).filter(Boolean);
+      const carSel=document.getElementById('vehicleSelect');
+      fill(carSel,'Select your car ('+list.length+' setup'+(list.length===1?'':'s')+')…',list.map(v=>[v.id,v.label]));
+      document.getElementById('carCount').textContent=list.length+' distinct setups ('+matched.length+' of '+cars.length+' sheet rows). ECU choices are separate.';
+      const current=setupByMember.get(state.vehicleId)||state.vehicleId;
+      if(!ids.includes(current))showCar('');else carSel.value=current;
     }
     function buildFilters() {
       const box = document.getElementById('carFilters');
@@ -2021,6 +2475,7 @@ document.getElementById('exportHarnessDrawing').addEventListener('click',e=>{e.p
     function useVehicles(data) {
       Object.keys(VEHICLES).forEach((k) => delete VEHICLES[k]);
       Object.assign(VEHICLES, data);
+      const made=makeSetups(data);setupRecords=made.setups;setupByMember=made.byMember;Object.assign(VEHICLES,setupRecords);
       allCars = data;
       document.getElementById('vehicleSelect').classList.remove('hidden');
       buildFilters();
@@ -2079,10 +2534,12 @@ document.getElementById('exportHarnessDrawing').addEventListener('click',e=>{e.p
         if (current !== syncRequest) return;
         const selected = state.vehicleId;
         const selectedEcu = VEHICLES[selected]?.selectedEcu;
-        if (selected && Object.hasOwn(data,selected) && selectedEcu !== undefined &&
-            (selectedEcu === '' || data[selected].ecuChoices.candidates.some(c=>c.part===selectedEcu))) data[selected].selectedEcu=selectedEcu;
         useVehicles(data);
-        if (selected && Object.hasOwn(data,selected)) showCar(selected);
+        if(selected&&Object.hasOwn(VEHICLES,selected)){
+          const car=VEHICLES[selected];
+          if(selectedEcu!==undefined&&(selectedEcu===''||car.ecuChoices.candidates.some(c=>c.part===selectedEcu)))car.selectedEcu=selectedEcu;
+          showCar(selected);
+        }
         lastSync = body;
         datasetMode = 'live';
         syncStatus();
