@@ -5,37 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>SOFI Harness Builder v0.25</title>
   <meta name="claude:search" content="Visual left-to-right wiring harness builder. Pick a vehicle and trace wires from car-side plugs to a 40-pin connector, then copy the pinout as CSV. Dark workshop-style diagram.">
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:Inter,system-ui,sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:JetBrains Mono,ui-monospace,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.visible{visibility:visible}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.bottom-4{bottom:1rem}.left-4{left:1rem}.right-0{right:0}.right-4{right:1rem}.right-5{right:1.25rem}.top-0{top:0}.top-20{top:5rem}.top-28{top:7rem}.top-full{top:100%}.z-10{z-index:10}.z-20{z-index:20}.z-40{z-index:40}.z-50{z-index:50}.m-auto{margin:auto}.mx-auto{margin-left:auto;margin-right:auto}.my-3{margin-top:.75rem;margin-bottom:.75rem}.mb-1{margin-bottom:.25rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.mb-4{margin-bottom:1rem}.ml-2{margin-left:.5rem}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.mt-6{margin-top:1.5rem}.block{display:block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.grid{display:grid}.hidden{display:none}.h-10{height:2.5rem}.h-2{height:.5rem}.h-2\.5{height:.625rem}.h-3\.5{height:.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-7{height:1.75rem}.h-9{height:2.25rem}.h-auto{height:auto}.h-full{height:100%}.max-h-\[85vh\]{max-height:85vh}.max-h-\[calc\(100vh-190px\)\]{max-height:calc(100vh - 190px)}.min-h-11{min-height:2.75rem}.min-h-screen{min-height:100vh}.w-1\.5{width:.375rem}.w-10{width:2.5rem}.w-2{width:.5rem}.w-2\.5{width:.625rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-64{width:16rem}.w-9{width:2.25rem}.w-\[calc\(100\%-2rem\)\]{width:calc(100% - 2rem)}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[1060px\]{min-width:1060px}.min-w-\[120px\]{min-width:120px}.min-w-\[260px\]{min-width:260px}.max-w-2xl{max-width:42rem}.max-w-\[104px\]{max-width:104px}.max-w-\[1200px\]{max-width:1200px}.max-w-\[120px\]{max-width:120px}.max-w-\[165px\]{max-width:165px}.max-w-\[1680px\]{max-width:1680px}.max-w-full{max-width:100%}.max-w-md{max-width:28rem}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;-moz-user-select:none;user-select:none}.resize{resize:both}.list-disc{list-style-type:disc}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-\[minmax\(380px\2c 430px\)_1fr_minmax\(320px\2c 360px\)\]{grid-template-columns:minmax(380px,430px) 1fr minmax(320px,360px)}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-0{gap:0}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.divide-y>:not([hidden])~:not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px*(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px*var(--tw-divide-y-reverse))}.divide-slate-800\/80>:not([hidden])~:not([hidden]){border-color:rgba(33,75,118,.8)}.self-start{align-self:flex-start}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.break-words{overflow-wrap:break-word}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-sm{border-radius:.125rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-t-2{border-top-width:2px}.border-dashed{border-style:dashed}.border-\[\#22c55e\]\/60{border-color:rgba(34,197,94,.6)}.border-\[\#3b82f6\]\/60{border-color:rgba(59,130,246,.6)}.border-\[\#64748b\]{--tw-border-opacity:1;border-color:rgb(100 116 139/var(--tw-border-opacity,1))}.border-\[\#a855f7\]\/60{border-color:rgba(168,85,247,.6)}.border-\[\#eab308\]\/60{border-color:rgba(234,179,8,.6)}.border-amber-500\/40{border-color:rgba(245,158,11,.4)}.border-blue-400\/40{border-color:rgba(96,165,250,.4)}.border-fuchsia-400\/40{border-color:rgba(232,121,249,.4)}.border-fuchsia-400\/50{border-color:rgba(232,121,249,.5)}.border-sky-500{--tw-border-opacity:1;border-color:rgb(14 165 233/var(--tw-border-opacity,1))}.border-sky-500\/50{border-color:rgba(14,165,233,.5)}.border-slate-500\/80{border-color:rgba(160,185,208,.8)}.border-slate-600{--tw-border-opacity:1;border-color:rgb(87 122 157/var(--tw-border-opacity,1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(55 101 142/var(--tw-border-opacity,1))}.border-slate-700\/80{border-color:rgba(55,101,142,.8)}.border-slate-800{--tw-border-opacity:1;border-color:rgb(33 75 118/var(--tw-border-opacity,1))}.border-slate-950{--tw-border-opacity:1;border-color:rgb(16 45 74/var(--tw-border-opacity,1))}.bg-\[\#214b76\]{--tw-bg-opacity:1;background-color:rgb(33 75 118/var(--tw-bg-opacity,1))}.bg-\[\#22c55e\]{--tw-bg-opacity:1;background-color:rgb(34 197 94/var(--tw-bg-opacity,1))}.bg-\[\#22c55e\]\/10{background-color:rgba(34,197,94,.1)}.bg-\[\#3b82f6\]{--tw-bg-opacity:1;background-color:rgb(59 130 246/var(--tw-bg-opacity,1))}.bg-\[\#3b82f6\]\/10{background-color:rgba(59,130,246,.1)}.bg-\[\#a855f7\]{--tw-bg-opacity:1;background-color:rgb(168 85 247/var(--tw-bg-opacity,1))}.bg-\[\#a855f7\]\/10{background-color:rgba(168,85,247,.1)}.bg-\[\#eab308\]{--tw-bg-opacity:1;background-color:rgb(234 179 8/var(--tw-bg-opacity,1))}.bg-\[\#eab308\]\/10{background-color:rgba(234,179,8,.1)}.bg-amber-500\/10{background-color:rgba(245,158,11,.1)}.bg-blue-500\/15{background-color:rgba(59,130,246,.15)}.bg-emerald-500\/20{background-color:rgba(16,185,129,.2)}.bg-fuchsia-500\/20{background-color:rgba(217,70,239,.2)}.bg-fuchsia-600{--tw-bg-opacity:1;background-color:rgb(192 38 211/var(--tw-bg-opacity,1))}.bg-sky-500\/15{background-color:rgba(14,165,233,.15)}.bg-sky-900\/30{background-color:rgba(12,74,110,.3)}.bg-slate-600\/40{background-color:rgba(87,122,157,.4)}.bg-slate-700{--tw-bg-opacity:1;background-color:rgb(55 101 142/var(--tw-bg-opacity,1))}.bg-slate-700\/40{background-color:rgba(55,101,142,.4)}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(33 75 118/var(--tw-bg-opacity,1))}.bg-slate-800\/60{background-color:rgba(33,75,118,.6)}.bg-slate-800\/95{background-color:rgba(33,75,118,.95)}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(23 59 96/var(--tw-bg-opacity,1))}.bg-slate-900\/50{background-color:rgba(23,59,96,.5)}.bg-slate-900\/60{background-color:rgba(23,59,96,.6)}.bg-slate-900\/75{background-color:rgba(23,59,96,.75)}.bg-slate-900\/80{background-color:rgba(23,59,96,.8)}.bg-slate-900\/95{background-color:rgba(23,59,96,.95)}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(16 45 74/var(--tw-bg-opacity,1))}.p-2{padding:.5rem}.p-3{padding:.75rem}.p-4{padding:1rem}.p-6{padding:1.5rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.pb-32{padding-bottom:8rem}.pb-4{padding-bottom:1rem}.pl-2{padding-left:.5rem}.pl-5{padding-left:1.25rem}.pr-2{padding-right:.5rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:JetBrains Mono,ui-monospace,monospace}.font-sans{font-family:Inter,system-ui,sans-serif}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[9px\]{font-size:9px}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.normal-case{text-transform:none}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-.025em}.tracking-wide{letter-spacing:.025em}.tracking-wider{letter-spacing:.05em}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138/var(--tw-text-opacity,1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36/var(--tw-text-opacity,1))}.text-blue-300{--tw-text-opacity:1;color:rgb(147 197 253/var(--tw-text-opacity,1))}.text-blue-400{--tw-text-opacity:1;color:rgb(96 165 250/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.text-fuchsia-200{--tw-text-opacity:1;color:rgb(245 208 254/var(--tw-text-opacity,1))}.text-fuchsia-300{--tw-text-opacity:1;color:rgb(240 171 252/var(--tw-text-opacity,1))}.text-green-300{--tw-text-opacity:1;color:rgb(134 239 172/var(--tw-text-opacity,1))}.text-pink-300{--tw-text-opacity:1;color:rgb(249 168 212/var(--tw-text-opacity,1))}.text-purple-300{--tw-text-opacity:1;color:rgb(216 180 254/var(--tw-text-opacity,1))}.text-sky-100{--tw-text-opacity:1;color:rgb(224 242 254/var(--tw-text-opacity,1))}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252/var(--tw-text-opacity,1))}.text-slate-100{--tw-text-opacity:1;color:rgb(244 250 255/var(--tw-text-opacity,1))}.text-slate-200{--tw-text-opacity:1;color:rgb(228 241 252/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 222 240/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(175 202 228/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(160 185 208/var(--tw-text-opacity,1))}.text-slate-600{--tw-text-opacity:1;color:rgb(87 122 157/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.text-yellow-300{--tw-text-opacity:1;color:rgb(253 224 71/var(--tw-text-opacity,1))}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.accent-emerald-500{accent-color:#10b981}.opacity-40{opacity:.4}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgba(0,0,0,.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color)}.shadow-2xl,.shadow-lg{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color),0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.drop-shadow{--tw-drop-shadow:drop-shadow(0 1px 2px rgba(0,0,0,.1)) drop-shadow(0 1px 1px rgba(0,0,0,.06))}.drop-shadow,.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.ease-out{transition-timing-function:cubic-bezier(0,0,.2,1)}.backdrop\:bg-slate-950\/80::backdrop{background-color:rgba(16,45,74,.8)}.hover\:border-slate-500:hover{--tw-border-opacity:1;border-color:rgb(160 185 208/var(--tw-border-opacity,1))}.hover\:bg-fuchsia-500:hover{--tw-bg-opacity:1;background-color:rgb(217 70 239/var(--tw-bg-opacity,1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(55 101 142/var(--tw-bg-opacity,1))}.hover\:bg-slate-800\/70:hover{background-color:rgba(33,75,118,.7)}.hover\:bg-slate-800\/80:hover{background-color:rgba(33,75,118,.8)}.disabled\:opacity-50:disabled{opacity:.5}@media (min-width:640px){.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}}@media (min-width:768px){.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (min-width:1024px){.lg\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (min-width:1160px){.min-\[1160px\]\:overflow-visible{overflow:visible}}</style>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
-          },
-          colors: {
-            wsBg: '#0f172a',
-            wsCard: '#1e293b',
-          },
-        },
-      },
-    };
-  </script>
   <style>
     body {
-      background-color: #0f172a;
-      color: #f1f5f9;
+      background-color: #204974;
+      color: #f4faff;
       background-image:
-        radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.08) 1px, transparent 0);
-      background-size: 24px 24px;
+        linear-gradient(rgba(180,219,255,.09) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(180,219,255,.09) 1px,transparent 1px),
+        linear-gradient(rgba(180,219,255,.08) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(180,219,255,.08) 1px,transparent 1px);
+      background-size: 20px 20px,20px 20px,100px 100px,100px 100px;
     }
 
     /* Clean workshop scrollbars */
@@ -90,13 +76,68 @@
     .capturing #diagramStage,.capturing #legendCard{width:1100px!important;min-width:1100px!important}
     @page{margin:8mm}
     @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}header,#setupPanel,#btnAddSensor{display:none!important}}
-  :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#0f172a}
+  :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#204974}
+    /* Phone workflow: snap between car plugs and SOFI pins; desktop keeps the wiring canvas. */
+    #mobileHarnessNav { display: none; }
+    .plug-compact,.plug-mobile-schematic {display:none}
+    #plugDetailsDialog{width:min(92vw,42rem);max-height:80dvh;overflow:auto;margin:auto;padding:0;background:#173858;border:1px solid #6f93b7;border-radius:1rem;color:#f1f5f9}
+    #plugDetailsDialog::backdrop{background:#0f172aaa}
+    #plugDetailsDialog header{position:sticky;top:0;background:#173858;padding:12px;border-bottom:1px solid #577a9d;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px}
+    #plugDetailsDialog p{font-size:14px;margin:.3rem 0;overflow-wrap:anywhere}
+    #plugDetailsDialog summary{cursor:pointer;font-weight:600;font-size:14px;margin:.4rem 0}
+    .plug-detail-signal{border-top:1px solid #577a9d;margin-top:.75rem;padding-top:.5rem}
+    .plug-action{display:block;max-width:100%;border:1px solid #7398ba;border-radius:.5rem;padding:.5rem;margin:.45rem 0;color:white;background:#265980;min-height:44px}
+    [role=tabpanel][hidden] { display:none!important; }
+    [role=tabpanel] { width: 100%; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+    #contributionFile { display:block; max-width:100%; min-width:0; }
+    [role=tab][aria-selected=true] { border-color:#38bdf8; background:#075985; }
+    @media screen and (max-width: 767px) {
+      body:not(.capturing) header { position: relative; }
+      body:not(.capturing) header .headerSpacer { display: none; }
+      body:not(.capturing) .mobileTools { margin-left: auto; }
+      body:not(.capturing) #menuPanel { width: min(16rem, calc(100vw - 2rem)); }
+      body:not(.capturing) #mobileHarnessNav { display:flex; gap:.5rem; position:sticky; top:0; z-index:25; padding:.5rem; margin-bottom:.75rem; background:#204974; border:1px solid #4e759e; border-radius:.75rem; }
+      #mobileHarnessNav button { flex:1; min-width:0; justify-content:center; }
+      #mobileHarnessNav button[aria-pressed="true"] { background:#075985; border-color:#38bdf8; color:white; }
+      body:not(.capturing) #diagramArea { overflow: visible; }
+      body:not(.capturing) #diagramStage { display:grid; grid-template-columns:100% 100%; width:100%; min-width:0; gap:0; overflow-x:auto; overscroll-behavior-inline:contain; scroll-snap-type:x mandatory; scrollbar-width:none; }
+      body:not(.capturing) #diagramStage::-webkit-scrollbar { display:none; }
+      body:not(.capturing) #diagramStage > #vehiclePorts, body:not(.capturing) #diagramStage > #sofiPanel { scroll-snap-align:start; scroll-snap-stop:always; min-width:0; align-self:start; }
+      body:not(.capturing) #diagramStage > section { min-width: 0; padding-inline: 0; }
+      body:not(.capturing) #wireSvg, body:not(.capturing) #wireBundleHeading { display: none; }
+      body:not(.capturing) #sofiPanel { position: relative; top: auto; }
+      body:not(.capturing) #sofiPinList { max-height: none; overflow: visible; }
+      body:not(.capturing) #carFilters > * { min-width: 0; }
+      body:not(.capturing) .plug-compact{display:flex;width:100%;min-height:54px;align-items:center;gap:.3rem;text-align:left;padding:.25rem .5rem}
+      body:not(.capturing) .plug-signal-list[data-expanded="false"]{display:none}
+      .plug-compact .mobile-plug-toggle,.plug-compact .mobile-plug-info{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;font-size:19px;border-radius:.35rem;color:#dbeafe}
+      .plug-compact .mobile-plug-toggle{flex:1;min-width:0;justify-content:flex-start;gap:.4rem;font-size:14px;text-align:left;padding:.25rem}
+      .plug-compact input{width:1.25rem;height:1.25rem;accent-color:#38bdf8}
+      .plug-compact .mobile-connect-label{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;flex-shrink:0;min-height:44px;min-width:48px;cursor:pointer;font-size:10px;color:#dbeafe}
+      .plug-compact .mobile-connect-label:has(input:disabled){opacity:.55;cursor:not-allowed}
+      .mobile-plug-toggle[aria-expanded="true"] .plug-chevron{transform:rotate(90deg)}
+      .plug-mobile-schematic{display:none}
+      body:not(.capturing) .plug-signal-list[data-expanded="true"] .plug-mobile-schematic{display:flex;align-items:center;gap:.5rem;padding:.4rem .7rem;font-size:10px;color:#cbd5e1}
+      body:not(.capturing) .plug-expanded,body:not(.capturing) .signal-hint,body:not(.capturing) .signal-row .splice-sel,body:not(.capturing) .signal-row .splice-rm{display:none}
+      body:not(.capturing) .signal-row [data-sig-id]{min-width:0}
+      body:not(.capturing) .signal-row .truncate{white-space:normal;overflow-wrap:anywhere}
+      #carFilters select, #vehicleSelect, #ecuSelect { max-width: 100%; min-height: 44px; }
+      #ecuSelect { display: block; width: 100%; margin: .35rem 0 0; }
+      #menuPanel :is(a,button,label), #mobileHarnessNav button, #downloadBlankVehicle { min-height: 44px; }
+      #setupSummary, #ecuChooser, #inspectorContent { overflow-wrap: anywhere; }
+      #newSensorName { min-width: 0; width: 100%; flex-basis: 100%; }
+      #leftPlugColumn [data-sig-id], #sofiPinList .sofi-row { min-height: 44px; }
+      #inspectorBar { left: .5rem; right: .5rem; bottom: max(.5rem, env(safe-area-inset-bottom)); }
+      #inspectorContent { max-height: 45dvh; overflow: auto; }
+      #vehiclePorts, #sofiPanel { scroll-margin-top: 1rem; }
+    }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body class="font-sans antialiased min-h-screen flex flex-col">
+  <noscript><p style="background:#fff3cd;color:#29354a;padding:14px;margin:12px;font:600 16px system-ui">This preview needs JavaScript. Download the HTML and open it in Chrome (not an attachment viewer).</p></noscript>
 
   <!-- =====================================================================
        TOP BAR: Vehicle Selector, Legend, Buildable Toggle, Copy CSV
@@ -116,7 +157,7 @@
           </div>
           <div>
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">
-              SOFI — Visual Left-to-Right Harness Builder
+              SOFI Harness Builder
             </h1>
             <p class="text-[11px] text-slate-400">
               Car-side plugs → wires → universal 40-pin
@@ -125,12 +166,12 @@
         </div>
 
         <!-- Vehicle Dropdown -->
-        <div class="flex-1 min-w-[260px] max-w-xl">
+        <div class="headerSpacer flex-1 min-w-[260px] max-w-xl">
           
         </div>
 
         <!-- Controls -->
-        <div class="relative flex items-center gap-2">
+        <div class="mobileTools relative flex items-center gap-2">
           <button id="btnClearSelection" type="button" class="hidden px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-200 text-xs font-medium transition">Clear highlight</button>
           <button id="btnMenu" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false" class="w-10 h-10 inline-flex items-center justify-center rounded-xl bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-200 transition">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
@@ -153,6 +194,7 @@
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
               Load a different datasheet…
             </label>
+            <a href="#" data-blank-workbook download class="flex items-center px-3 py-2.5 rounded-xl hover:bg-slate-700 text-xs font-medium text-slate-100">Download blank vehicle datasheet</a>
             <input id="sheetFile" type="file" accept=".xlsx" class="hidden">
             <div class="px-3 pt-2 mt-1 border-t border-slate-700 text-[10px] text-slate-500">SOFI Harness Builder · version 0.25</div>
           </div>
@@ -166,6 +208,38 @@
        MAIN 3-COLUMN LEFT-TO-RIGHT CANVAS
        ===================================================================== -->
   <main class="flex-1 max-w-[1680px] w-full mx-auto px-4 sm:px-6 py-5 pb-32">
+    <nav class="grid gap-2 mb-4" style="grid-template-columns:repeat(4,minmax(0,1fr))" role="tablist" aria-label="SOFI tools">
+      <button id="tabVehicle" role="tab" aria-selected="true" aria-controls="panelVehicle" class="min-h-11 rounded-lg border border-slate-600 bg-slate-800 px-2 py-2 text-sm">Vehicle</button>
+      <button id="tabHarness" role="tab" aria-selected="false" aria-controls="panelHarness" tabindex="-1" class="min-h-11 rounded-lg border border-slate-600 bg-slate-800 px-2 py-2 text-sm">Harness</button>
+      <button id="tabResearch" role="tab" aria-selected="false" aria-controls="panelResearch" tabindex="-1" class="min-h-11 rounded-lg border border-slate-600 bg-slate-800 px-2 py-2 text-sm">Research</button>
+      <button id="tabSubmit" role="tab" aria-selected="false" aria-controls="panelSubmit" tabindex="-1" class="min-h-11 rounded-lg border border-slate-600 bg-slate-800 px-2 py-2 text-sm">Submit</button>
+    </nav>
+    <section id="panelResearch" role="tabpanel" aria-labelledby="tabResearch" hidden class="rounded-xl border border-slate-700 p-4">
+      <h2 class="font-bold">Research my car</h2>
+      <p class="mt-2 text-sm text-slate-300">Use the blank workbook and, if you like, take the research prompt to your own AI. This site does not identify a vehicle from a photo.</p>
+      <a href="#" data-blank-workbook download class="mt-3 inline-flex items-center rounded border border-sky-500/50 px-3 py-2 min-h-11 text-sm">Download blank vehicle datasheet</a>
+      <label for="researchVehicle" class="mt-4 block text-sm font-semibold">Your vehicle details</label><textarea id="researchVehicle" rows="3" class="mt-2 w-full rounded border border-slate-600 bg-slate-900 p-3 text-sm" placeholder="e.g. Toyota Hilux Surf, 1993, 3.0 diesel, automatic"></textarea><button id="generateResearchPrompt" type="button" class="mt-2 rounded border border-sky-500 px-3 py-2 min-h-11 text-sm">Generate prompt</button><label for="researchPrompt" class="mt-4 block text-sm font-semibold">Four-stage research prompt</label>
+      <textarea id="researchPrompt" readonly rows="8" class="mt-2 w-full rounded border border-slate-600 bg-slate-900 p-3 text-sm">Research my car using the SOFI blank vehicle workbook. Do not use full VINs, plates, names or contact details.
+1. Confirm exact market, model code, engine, gearbox and ECU; list separate diagnostic, ECU harness, dashboard and other factory access locations. Ask for missing facts one at a time.
+2. For each location, document factory-fitted sensors and readings. Separate confirmed exact fitment, candidates and unknowns, with source links or manual page references.
+3. Document signal-to-connector and cavity relationships only where supported by exact evidence. Separate protocol/read IDs from individual wires. No wiring approval, tuning, writes or safety-critical taps.
+4. Return a completed workbook or JSON with a vehicles array, findings array, and unknowns array. Include evidence and status per finding. Show each completed stage and ask before advancing. Never invent unknown values.</textarea>
+      <button id="copyResearchPrompt" type="button" class="mt-2 rounded border border-slate-600 px-3 py-2 min-h-11 text-sm">Copy prompt</button>
+      <span id="copyResearchStatus" role="status" class="ml-2 text-sm"></span>
+    </section>
+    <section id="panelSubmit" role="tabpanel" aria-labelledby="tabSubmit" hidden class="rounded-xl border border-slate-700 p-4">
+      <h2 class="font-bold">Prepare vehicle data for review</h2>
+      <p class="mt-2 text-sm text-slate-300">Choose your completed XLSX or JSON. It stays on this device. Export a review package; exporting doesn’t send it or update the SOFI database.</p>
+      <label for="contributionFile" class="mt-4 block text-sm font-semibold">Vehicle research file</label>
+      <input id="contributionFile" type="file" accept=".xlsx,.json" class="mt-2 w-full min-h-11 text-sm">
+      <p id="contributionStatus" role="status" class="my-3 text-sm text-slate-200"></p>
+      <ul id="contributionFindings" class="text-sm list-disc pl-5 text-slate-300 break-words"></ul>
+      <button id="exportContribution" type="button" disabled class="mt-3 rounded border border-slate-600 px-3 py-2 min-h-11 text-sm disabled:opacity-50">Export review package</button>
+      <button id="sendContribution" type="button" disabled class="mt-3 rounded border border-sky-500 px-3 py-2 min-h-11 text-sm disabled:opacity-50">Send for review</button>
+      <p class="mt-2 text-xs text-slate-300">Send only a technical summary. No VIN, registration, personal info or attachments. A receipt confirms delivery to the review queue, not acceptance.</p>
+    </section>
+    <div id="panelVehicle" role="tabpanel" aria-labelledby="tabVehicle">
+
     <!-- Optional Vehicle Banner (e.g. BR9 CAN/SSM notes, KP61 No OBD / No ECU) -->
     <details id="setupPanel" open class="mb-4 rounded-2xl bg-slate-800/60 border border-slate-700">
       <summary class="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-slate-100 flex items-center justify-between gap-3">
@@ -177,6 +251,8 @@
           <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Step 1 · Datasheet</h2>
           <div id="sheetStatus" class="text-slate-300" role="status">Loading datasheet…</div>
           <button type="button" id="refreshDatabase" class="mt-2 rounded border border-slate-600 px-3 py-2">Refresh database</button>
+          <a id="downloadBlankVehicle" href="#" data-blank-workbook download class="mt-2 inline-flex items-center rounded border border-sky-500/50 bg-sky-900/30 px-3 py-2 text-sky-100">Download blank vehicle datasheet</a>
+          <p class="mt-2 text-slate-400">Research your own car offline. Blank worksheet only; no existing vehicle data.</p>
         </div>
         <div>
           <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Step 2 · Choose your car</h2>
@@ -186,15 +262,25 @@
           <select id="vehicleSelect" aria-label="Select vehicle" class="hidden w-full max-w-md mt-2 rounded-lg bg-slate-800 border border-slate-600 px-2 py-2.5 text-xs text-slate-100"></select>
         </div>
         <div>
-          <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Step 3 · Wire it up</h2>
-          <p class="leading-relaxed">Tick <span class="font-semibold text-slate-100">Wire</span> on any plug, sensor or dash item to send it to the 40-pin on the right. The app checks there are enough free pins. Untick to remove it.</p>
-          <p class="mt-2 text-slate-500">Colours and symbols are explained in the legend at the bottom.</p>
+          <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Next</h2>
+          <p class="leading-relaxed">Choose your car to open the Harness tab. You can return here anytime to change it.</p>
         </div>
       </div>
     </details>
+    </div>
+    <div id="panelHarness" role="tabpanel" aria-labelledby="tabHarness" hidden>
+    <div id="harnessEmpty" class="rounded-xl border border-slate-700 bg-slate-900 p-4">
+      <p class="text-sm">Choose your vehicle to start the harness.</p>
+      <button type="button" id="chooseVehicle" class="mt-2 rounded-lg border border-slate-600 px-3 py-2 text-sm">Choose vehicle</button>
+    </div>
+    <h2 id="harnessVehicleName" class="hidden mb-3 text-sm font-semibold text-white" style="overflow-wrap:anywhere"></h2>
     <dialog id="researchDialog" aria-label="Vehicle research and access routes" class="m-auto w-[calc(100%-2rem)] max-w-2xl max-h-[85vh] overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 text-slate-200 backdrop:bg-slate-950/80">
       <div class="sticky top-0 z-10 flex justify-end bg-slate-900 p-3"><button type="button" id="btnCloseResearch" class="px-3 py-2 rounded-lg border border-slate-600 text-sm">Close research</button></div>
       <section id="linkedResearch" class="p-4 text-sm" style="overflow-wrap:anywhere"></section>
+    </dialog>
+    <dialog id="plugDetailsDialog" aria-labelledby="plugDetailsTitle">
+      <header><h2 id="plugDetailsTitle" class="font-semibold"></h2><form method="dialog"><button type="submit" class="plug-action">Close</button></form></header>
+      <div id="plugDetailsBody" class="p-4"></div>
     </dialog>
     <section id="ecuChooser" class="hidden mb-3 rounded-xl border border-slate-700 bg-slate-900 p-3 text-sm text-slate-200">
       <label class="font-semibold" for="ecuSelect">Engine ECU</label>
@@ -207,6 +293,10 @@
 
     <!-- Scrollable Canvas Wrapper for Smaller Screens -->
     <div id="diagramArea" class="hidden overflow-x-auto min-[1160px]:overflow-visible pb-4">
+      <nav id="mobileHarnessNav" aria-label="Harness sections">
+        <button type="button" id="showVehicleSide" aria-controls="vehiclePorts" aria-pressed="true" class="inline-flex items-center rounded border border-slate-600 bg-slate-800 px-3 text-sm">‹ Vehicle plugs</button>
+        <button type="button" id="showSofiSide" aria-controls="sofiPanel" aria-pressed="false" class="inline-flex items-center rounded border border-slate-600 bg-slate-800 px-3 text-sm">SOFI pins ›</button>
+      </nav>
       <div
         id="diagramStage"
         class="relative min-w-[1060px] grid grid-cols-[minmax(380px,430px)_1fr_minmax(320px,360px)] gap-0 items-start"
@@ -215,7 +305,7 @@
         <svg id="wireSvg" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
 
         <!-- LEFT COLUMN: Car Side — Physical Plugs -->
-        <section class="relative z-20 flex flex-col gap-3 pr-2">
+        <section id="vehiclePorts" class="relative z-20 flex flex-col gap-3 pr-2">
           <div class="flex items-center justify-between px-1 mb-1">
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">
               1. Car Side — Physical Plugs
@@ -234,7 +324,7 @@
         </section>
 
         <!-- MIDDLE COLUMN: Visual Header Spacer (wires draw across here via SVG) -->
-        <section class="pointer-events-none flex flex-col items-center pt-1">
+        <section id="wireBundleHeading" class="pointer-events-none flex flex-col items-center pt-1">
           <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
             2. Wire Bundle
           </span>
@@ -251,7 +341,7 @@
             </h2>
             <span id="pinUsedBadge" class="text-[11px] font-mono text-slate-400"></span>
           </div>
-          <div class="rounded-2xl bg-[#1e293b] border-2 border-slate-600 shadow-2xl overflow-hidden">
+          <div class="rounded-2xl bg-[#214b76] border-2 border-slate-600 shadow-2xl overflow-hidden">
             <!-- Top Connector Header -->
             <div class="bg-slate-800/95 border-b border-slate-700 px-3 py-2.5 flex items-center justify-between">
               <div class="flex items-center gap-2">
@@ -296,6 +386,15 @@
         </div>
       </div>
     </section>
+    <section id="harnessDocuments" class="mt-6 rounded-2xl bg-slate-800 border border-slate-700 p-4">
+      <h2 class="font-semibold text-white">Harness documents</h2>
+      <p class="text-sm text-slate-300 mt-1">Engineering drafts. Not approved for manufacture or installation.</p>
+      <div class="flex flex-wrap gap-2 mt-3">
+        <button id="printHarnessVisual" type="button" class="rounded-xl border border-slate-600 bg-slate-700 px-4 py-3">Print visual harness</button>
+        <button id="exportHarnessDrawing" type="button" class="rounded-xl border border-slate-600 bg-slate-700 px-4 py-3">Export production drawing draft</button>
+      </div>
+    </section>
+    </div>
   </main>
 
   <!-- =====================================================================
@@ -309,6 +408,7 @@
   <div id="toast" class="fixed top-20 right-5 z-50 hidden"></div>
 
   <script src="./sofi-linked.js"></script>
+  
   <script>
     // =========================================================================
     // 1. COLOR & PROVENANCE CONSTANTS
@@ -810,8 +910,10 @@
       `;
     }
 
+    const mobilePlugOpen=new Map();
     function renderLeftPlugs() {
       const v = getVehicle();
+      const open=mobilePlugOpen.get(state.vehicleId)||new Set();mobilePlugOpen.set(state.vehicleId,open);
       const col = document.getElementById('leftPlugColumn');
       const plugs = state.buildableOnly ? v.plugs.filter((p) => p.buildable) : v.plugs;
       document.getElementById('plugCountBadge').textContent = `${plugs.length} entr${plugs.length === 1 ? 'y' : 'ies'}`;
@@ -836,6 +938,7 @@
           const isCardDimmed = sel && !isCardActive;
           const wsigs = wirableSignals(p);
           const allWired = wsigs.length > 0 && wsigs.every((s) => s.pin);
+          const expanded=open.has(p.id), mobileCanWire=Boolean(p.buildable&&p.gender!=='Male'&&wsigs.length);
           const todo = {};
           wsigs.filter((s) => !s.pin).forEach((s) => { const k = POOL_NAME[signalNeeds(p, s).pools[0]]; todo[k] = (todo[k] || 0) + 1; });
           const need = Object.entries(todo).map(([k, n]) => `${n} ${k}`).join(', ');
@@ -846,8 +949,18 @@
           return `
             <article
               data-plug-id="${p.id}"
-              class="plug-card rounded-2xl bg-[#1e293b] border-2 ${borderStyle} overflow-hidden shadow-lg cursor-pointer transition ${isCardActive ? 'active-card' : ''} ${isCardDimmed ? 'dim-card' : ''}"
+              class="plug-card rounded-2xl bg-[#214b76] border-2 ${borderStyle} overflow-hidden shadow-lg cursor-pointer transition ${isCardActive ? 'active-card' : ''} ${isCardDimmed ? 'dim-card' : ''}"
             >
+              <div class="plug-compact">
+                <button type="button" class="mobile-plug-toggle" aria-label="Show signals for ${p.title}" aria-expanded="${expanded}" aria-controls="plug-signals-${p.id}">
+                  <span class="plug-chevron" aria-hidden="true">›</span>
+                  <span title="${p.buildable?'Housing listed, not tap approval':'Connector unconfirmed'}" aria-hidden="true" style="font-size:16px;color:${p.buildable?'#6ee7b7':'#fbbf24'}">${p.buildable?'●':'?'}</span>
+                  <span class="min-w-0 flex-1 font-semibold text-white">${p.title}</span>
+                </button>
+                <label class="mobile-connect-label" title="${mobileCanWire?'Create draft assignment only':'Unverified or restricted; see info'}"><input type="checkbox" class="mobile-connect" aria-label="Connect eligible signals as draft" ${allWired?'checked':''} ${mobileCanWire?'':'disabled'}>Connect</label>
+                <button type="button" class="mobile-plug-info" aria-label="Connection details for ${p.title}">ⓘ</button>
+              </div>
+              <div class="plug-expanded">
               <div class="px-3 py-2 ${meta.bg} border-b border-slate-700/80 flex items-start justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
@@ -874,7 +987,10 @@
                 </div>
               </div>
 
-              <div class="divide-y divide-slate-800/80">
+              </div>
+              <div id="plug-signals-${p.id}" class="plug-signal-list divide-y divide-slate-800/80" data-expanded="${expanded}">
+                ${p.layoutConfirmed || /^90980-/.test(p.partNumber) ? '<div class="plug-mobile-schematic">' + renderPlugSvg(p).replace(/id="/g,'data-mobile-id="') + '<span>Connector schematic only; verify orientation.</span></div>' : ''}
+                ${p.signals.length?'':'<div class="px-3 py-2 text-xs text-slate-300">No documented signal rows.</div>'}
                 ${p.signals
                   .map((s) => {
                     const isBlocked = Boolean((s.blocked || !p.buildable) && !(s.splice || s.wired));
@@ -885,7 +1001,7 @@
                     const sharedOpts = need.pools.flatMap((n) => POOLS[n]).filter((n) => usedPins.has(n));
                     const optOf = (n) => `<option value="${n}">P${n} · ${SOFI_40PIN.find((f) => f.pin === n).pool}</option>`;
                     const pickHtml = !canPick ? '' : `<select class="splice-sel text-[10px] rounded bg-slate-800 border border-slate-600 text-slate-200 px-1 py-0.5 max-w-[104px]" title="${need.title}"><option value="">✂ Splice…</option>${freeOpts.length ? `<optgroup label="Free">${freeOpts.map(optOf).join('')}</optgroup>` : ''}${sharedOpts.length ? `<optgroup label="Share a used pin">${sharedOpts.map(optOf).join('')}</optgroup>` : ''}</select>`;
-                    const hint = `<div class="text-[9px] text-slate-500 leading-tight">${need.hint}</div>`;
+                    const hint = `<div class="signal-hint text-[9px] text-slate-500 leading-tight">${need.hint}</div>`;
                     return `
                       <div
                         data-sig-id="${s.id}"
@@ -901,7 +1017,7 @@
                             ? '<button type="button" class="splice-rm text-[10px] px-1.5 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/40" title="Remove splice">✂ ×</button>'
                             : pickHtml}
                           <span class="text-[10px] font-mono text-slate-400">
-                            ${s.pin ? `→ P${s.pin}` : p.prov === 'yellow' ? 'No pin yet' : 'Pass-thru'}
+                            ${s.pin ? `→ P${s.pin}` : need.type==='pt' ? 'Pass-thru' : need.skip ? 'Locked' : 'No pin yet'}
                           </span>
                           <span
                             id="src-${s.id}"
@@ -921,6 +1037,7 @@
 
       col.querySelectorAll('.wire-box').forEach((el) => el.addEventListener('click', (e) => e.stopPropagation()));
       col.querySelectorAll('.wire-chk').forEach((el) => el.addEventListener('change', () => toggleWire(el.getAttribute('data-plug'), el.checked)));
+      col.querySelectorAll('.mobile-connect').forEach(el=>el.addEventListener('change',()=>{const id=el.closest('.plug-card').dataset.plugId;const p=getVehicle().plugs.find(x=>x.id===id);if(!p?.buildable||p.gender==='Male'||!wirableSignals(p).length)return;toggleWire(id,el.checked);}));
       col.querySelectorAll('.splice-sel, .splice-rm').forEach((el) => {
         el.addEventListener('click', (e) => e.stopPropagation());
         const ids = () => { const row = el.closest('.signal-row'); return [row.getAttribute('data-plug-id'), row.getAttribute('data-sig-id')]; };
@@ -931,6 +1048,12 @@
         card.addEventListener('click', (e) => {
           const sigRow = e.target.closest('.signal-row');
           const plugId = card.getAttribute('data-plug-id');
+          if(e.target.closest('.plug-compact')){
+            const info=e.target.closest('.mobile-plug-info'),btn=e.target.closest('.mobile-plug-toggle');
+            if(info)showPlugDetails(plugId,info);
+            if(btn){const list=card.querySelector('.plug-signal-list');if(open.has(plugId))open.delete(plugId);else open.add(plugId);const expanded=String(open.has(plugId));btn.setAttribute('aria-expanded',expanded);list.dataset.expanded=expanded;}
+            return;
+          }
           if (sigRow) {
             const sigId = sigRow.getAttribute('data-sig-id');
             const plug = getVehicle().plugs.find((x) => x.id === plugId);
@@ -1197,6 +1320,66 @@
         return out('switch', ['analog', 'pulse'], 'On/off · 1 pin · GND assumed · read as analog level', 'Needs 1 analog pin (pulse pins also work)');
       return out('analog', ['analog'], 'Analog sensor · 1 pin · GND assumed', 'Needs 1 analog pin (18–33)');
     }
+function showPlugDetails(id, trigger){
+ const v=getVehicle(), p=v.plugs.find(x=>x.id===id); if(!p)return;
+ const d=document.getElementById('plugDetailsDialog'),b=document.getElementById('plugDetailsBody');
+ const clean=x=>String(x??'').replace(/&#(\d+);/g, (m,n)=>+n<=0x10FFFF?String.fromCodePoint(+n):m).replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"');
+ const add=(tag,text,parent=b)=>{const e=document.createElement(tag);if(text!==null&&text!==undefined)e.textContent=clean(text);parent.append(e);return e;};
+ const val=x=>x===undefined||x===null||String(x).trim()===''?'Unknown':String(x);
+ const fact=(name,value,parent=b)=>add('p',name+': '+val(value),parent);
+ const detailTitle=document.getElementById('plugDetailsTitle');detailTitle.textContent=clean(p.title);
+ b.replaceChildren();fact('Housing / connector reference',p.partNumber);
+ fact('Identification',p.subtitle);fact('Connector cavity count (not sensor wire count)',p.pinCount||'Unknown');
+ fact('Verification',p.statusLabel);add('p',p.buildable?'Housing listed; fit, mating plug and wiring still require verification.':'Connector not confirmed; unknown housing does not hide sensor information.');
+ const ecuLoc=v.ecuChoices?.details?.find(x=>/ecu.*location|location.*ecu/i.test(x.Field));
+ const ecuCheck=v.ecuChoices?.details?.find(x=>/ecu.*(label|identif)|(?:label|identif).*ecu/i.test(x.Field));
+ fact('Physical location',p.prov==='blue'&&ecuLoc?ecuLoc.Value+' · '+val(ecuLoc.Status):p.prov==='green'?v.meta?.diagnosticLocation:null);
+ if(p.prov==='blue'&&ecuCheck)fact('Identification check',ecuCheck.Value);
+ const candidateMate=p.prov==='blue'&&p.pinCount?v.plugs.find(q=>q!==p&&q.prov==='blue'&&q.pinCount===p.pinCount&&q.gender&&q.gender!==p.gender):null;
+ fact('Possible mating housing (verify fit)',candidateMate?.partNumber);
+ const linked=v.linkedDb?SofiLinked.vehicle(v.linkedDb,{...v.meta,ecu:v.selectedEcu??v.ecuChoices?.auto??''}):null;
+ const routeTypes={green:'DIAGNOSTIC_PORT',blue:'ECU_HARNESS',purple:'DIRECT_SENSOR',yellow:'DASHBOARD_CLUSTER'};
+ const used=new Set(v.plugs.flatMap(x=>x.signals).map(x=>x.pin).filter(Boolean));
+ const canWire=p.buildable&&p.gender!=='Male'&&wirableSignals(p).length;
+ if(canWire){
+  const allWired=wirableSignals(p).every(s=>s.pin);
+  const btn=add('button',allWired?'Remove draft harness assignments':'Create draft harness assignments');btn.type='button';btn.className='plug-action';
+  btn.onclick=()=>{toggleWire(id,!allWired);showPlugDetails(id,trigger);};
+ }
+ if(!p.signals.length)add('p','No signal rows for this connector. Wiring remains unknown.');
+ for(const s of p.signals){
+  const item=add('section',null);item.className='plug-detail-signal';add('strong',s.label,item);fact('Signal information',s.detail,item);
+  let related=[];
+  if(linked){
+   const norm=x=>String(x??'').toLowerCase().trim();
+   const matches=linked.signals.filter(x=>norm(x.definition?.Name||x.instance?.['Signal ID'])===norm(s.label));
+   related=matches.flatMap(x=>x.routes).filter(x=>routeTypes[p.prov]?x.route.Route===routeTypes[p.prov]:x.route.Route!=='ECU_HARNESS');
+  }
+  for(const rr of related){
+    const sub=add('details',null,item);add('summary','Related route research · '+(rr.route.Route||'Unknown'),sub);
+    add('p','Verify this source applies to this connector. No tap approval.',sub);
+    for(const k of ['Connector location','Connector / access point','Electrical / decoder notes','Protocol / PID','Verification status','Evidence reference'])fact(k,rr.route[k],sub);
+    if(rr.proposal)fact('Connection option',rr.proposal,sub);
+    for(const l of rr.links||[])if(l.info){for(const k of ['Manufacturer','Housing part number','Mating housing','Pin count','Terminal series','Keying','Sealing','Locking mechanism','Verification status'])fact(k,l.info[k],sub);}
+    for(const w of rr.wires||[]){const ww=add('details',null,sub);add('summary','Documented wire · '+val(w['Wire function']),ww);for(const k of ['Wire function','Colour','Stripe','Connector','Cavity','Destination','Electrical characteristics','Verification status'])fact(k,w[k],ww);}
+  }
+  if(!related.length)fact('Connection option',s.researchProposal||'Research connector and wiring; no universal connector size can be inferred.',item);
+  const n=signalNeeds(p,s);
+  if(n.skip||!n.pools.length){add('p','Reference only · no tap available',item);continue;}
+  if(s.pin){
+   add('p','Draft assignment: P'+s.pin,item);
+   if(s.splice){const rm=add('button','Remove draft splice',item);rm.type='button';rm.className='plug-action';rm.onclick=()=>{setSplice(id,s.id,null);showPlugDetails(id,trigger);};}
+   continue;
+  }
+  const choices=n.pools.flatMap(k=>POOLS[k]).filter(pin=>!used.has(pin));
+  if(!choices.length){add('p','No free compatible draft pin',item);continue;}
+  const sel=add('select',null,item);sel.className='plug-action';sel.setAttribute('aria-label','Choose draft splice pin for '+s.label);
+  add('option','Choose draft splice pin',sel).value='';for(const pin of choices)add('option','P'+pin,sel).value=pin;
+  sel.onchange=()=>{const pin=Number(sel.value);if(!choices.includes(pin)||signalNeeds(p,s).skip)return;setSplice(id,s.id,pin);showPlugDetails(id,trigger);};
+ }
+ if(!d.open){d.addEventListener('close',()=>{if(trigger?.isConnected)trigger.focus();else document.querySelector('.mobile-plug-info')?.focus();},{once:true});d.showModal();}
+}
+
     const POOL_NAME = { analog: 'analog', pulse: 'pulse', can: 'CAN', diag: 'diagnostic', ign: 'ignition' };
     function wirableSignals(p) { return p.signals.filter((s) => !signalNeeds(p, s).skip); }
     function loadWires() { try { return JSON.parse(localStorage.getItem('sofiWires') || '{}'); } catch (e) { return {}; } }
@@ -1303,6 +1486,31 @@
     // =========================================================================
     // 6. INIT & LISTENERS
     // =========================================================================
+function harnessDraft(v) {
+  return v.plugs.flatMap(p=>p.signals.map(s=>{
+    const slot=SOFI_40PIN.find(x=>x.pin===s.pin), needs=signalNeeds(p,s), locked=s.blocked||restrictedSignal(s);
+    const assigned=slot&&slotKind(slot)==='pool'&&!locked&&(s.wired||s.splice)&&!needs.skip&&(p.buildable||s.splice);
+    return {plug:p.title,housing:p.partNumber,signal:s.label,pin:assigned?String(s.pin):'',pool:assigned?slot.pool:'',type:needs.type,paired:!!s.pair,method:assigned?(s.splice?'Manual splice draft':'Harness draft'):'',status:assigned?'Draft assignment':locked?'Locked / reference only':needs.skip?needs.hint:s.pin?'Not an approved assignment':'Unassigned'};
+  }));
+}
+function harnessDocument(v,drawing){
+ const rows=harnessDraft(v),a=rows.filter(r=>r.pin),gaps=rows.filter(r=>!r.pin);
+ const safe=x=>String(x??'').replace(/&|[<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const table=(h,rr)=>'<table><thead><tr>'+h.map(x=>'<th>'+safe(x)+'</th>').join('')+'</tr></thead><tbody>'+rr.map(r=>'<tr>'+r.map(x=>'<td>'+safe(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+ const title=drawing?'Production drawing draft':'Printable visual harness';
+ const visual=a.length?a.map((r,i)=>'<figure><figcaption>D'+(i+1)+' · '+safe(r.signal)+' · '+safe(r.method)+'</figcaption><div class="net"><div class="end"><strong>'+safe(r.plug)+'</strong><br>'+safe(r.housing||'Housing unknown')+'<br>Vehicle cavity: Unknown</div><div class="trace" aria-hidden="true"><span></span></div><div class="end"><strong>SOFI 40-pin</strong><br>Pin '+safe(r.pin)+' · '+safe(r.pool)+'</div></div><small>Logical route only; '+(r.type==='can'||r.paired?'bus/mating conductors need separate documented wire records.':'conductor, return and termination require verification.')+'</small></figure>').join(''):'<p>No eligible assignments. No wires drawn. Review the connector and evidence list below.</p>';
+ return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>body{font:14px system-ui;color:#111;margin:18px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #555;padding:6px;text-align:left;overflow-wrap:anywhere}tr,figure{break-inside:avoid}thead{display:table-header-group}.ban{border:2px solid;padding:10px;font-weight:bold}figure{border:1px solid #8395a7;padding:10px;margin:8px 0}figcaption{font-weight:bold;margin-bottom:8px}.net{display:grid;grid-template-columns:minmax(0,1fr) 55px minmax(0,1fr);align-items:center}.end{border:1px solid #253b51;border-radius:4px;padding:7px;overflow-wrap:anywhere}.trace{display:flex;align-items:center}.trace span{width:100%;border-top:2px dashed #385975}small{display:block;margin-top:6px}@media print{button{display:none}body{margin:0}}</style><body><button type="button" onclick="window.print()">Print / Save PDF</button><h1>'+title+'</h1><p class="ban">ENGINEERING DRAFT · NOT RELEASED FOR MANUFACTURE OR INSTALLATION</p><p>'+safe(v.label||v.name)+'</p><p>Selected SOFI assignments only. Lines do not prove vehicle cavity, conductor count, continuity, or electrical approval.</p><h2>Visual harness</h2>'+visual+(drawing?'<h2>Connector and assigned-pin schedule</h2>'+table(['Connector group','Housing reference','SOFI cavity'],Array.from(new Map(a.map(r=>[JSON.stringify([r.plug,r.housing,r.pin]),[r.plug,r.housing,r.pin]])).values()))+'<h2>Assigned signal schedule</h2>'+table(['ID','Signal','Vehicle cavity','SOFI cavity','Method','Colour / gauge / length'],a.map((r,i)=>['D'+(i+1),r.signal,'Unknown',r.pin,r.method,'Unknown']))+'<p>Verify connector orientation, individual terminals, returns, supply/protection, wire spec, length, and routing before a separate engineering release. Bus/through pairs are not expanded from single logical assignments. This schedule is not a complete individual-wire BOM.</p>':'')+'<h2>Unresolved / excluded ('+gaps.length+')</h2>'+table(['Connector','Signal','Reason'],gaps.map(r=>[r.plug,r.signal,r.status]))+'</body></html>';
+}
+function openHarnessDraft(drawing){
+ const v=getVehicle();if(!state.vehicleId||!v.plugs.length){showToast('Choose a vehicle with harness data first');return;}
+ const url=URL.createObjectURL(new Blob([harnessDocument(v,drawing)],{type:'text/html;charset=utf-8'})), name=drawing?'SOFI-production-drawing-DRAFT.html':'SOFI-visual-harness-DRAFT.html';
+ if(drawing){ const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove(); }
+ else { const tab=window.open(url,'_blank'); if(tab)tab.opener=null;else { const a=document.createElement('a');a.href=url;a.download=name;a.click();showToast('Open the downloaded visual harness to print.'); } }
+ setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+document.getElementById('printHarnessVisual').addEventListener('click',()=>openHarnessDraft(false));
+document.getElementById('exportHarnessDrawing').addEventListener('click',()=>openHarnessDraft(true));
+
     async function savePdf() {
       if (!state.vehicleId) { showToast('Pick a car first'); return; }
       if (!window.html2canvas || !window.jspdf) { showToast('PDF tools did not load. Check your internet connection and try again.', 5000); return; }
@@ -1562,7 +1770,7 @@
           `${car['Gearbox Type'] || ''} ${car['Gearbox Code'] || ''}`.trim(), code].filter(Boolean).join(' · ');
         const un = (x) => String(x ?? '').replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n));
         const gb = un(car['Gearbox Type']);
-        const meta = { make: un(car.Make), model: un(car.Model), years: un(car.Years), fuel: un(car['Fuel Type']),
+        const meta = { make: un(car.Make), model: un(car.Model), years: un(car.Years), fuel: un(car['Fuel Type']), diagnosticLocation:un(car.Location),
           engine: un(car['Engine Code']), ecu: un(car['ECU Part Number']), gbcode: un(car['Gearbox Code']), code: un(code), gear: /auto/i.test(gb) ? 'Automatic' : /manual/i.test(gb) ? 'Manual' : gb };
         // Show independent linked research even when there are no legacy Signals rows.
         const displayRoutes = {
@@ -1576,12 +1784,12 @@
         if(!t.Signals.some(r=>rows.includes(r))) {
           const linked=SofiLinked.vehicle(linkedDb,{...meta,ecu:''});
           const byRoute=new Map();
-          for(const item of linked.signals)for(const {route} of item.routes){
+          for(const item of linked.signals)for(const {route,proposal} of item.routes){
             if(route.Route==='ECU_HARNESS')continue;
             const list=byRoute.get(route.Route)||new Map();
             const label=item.definition?.Name||item.instance['Signal ID'];
             const key=item.instance['Signal ID'];
-            if(!list.has(key))list.set(key,{id:code+'_'+esc(route.Route)+'_'+esc(key),label:esc(label),pin:null,blocked:true,detail:esc((route.Route==='ABS_VDC_MODULE'?'Safety-critical: reference only; no tap. ':'Reference only; no tap approved. ')+(route['Verification status']||''))});
+            if(!list.has(key))list.set(key,{id:code+'_'+esc(route.Route)+'_'+esc(key),label:esc(label),pin:null,blocked:true,researchProposal:proposal,detail:esc((route.Route==='ABS_VDC_MODULE'?'Safety-critical: reference only; no tap. ':'Reference only; no tap approved. ')+(route['Verification status']||''))});
             byRoute.set(route.Route,list);
           }
           for(const [route,items] of byRoute){
@@ -1623,6 +1831,8 @@
       showEcu(car);renderAll();
     });
     function showCar(id) {
+      const snapStage=document.getElementById('diagramStage');
+      if (state.vehicleId!==id && matchMedia('(max-width:767px)').matches) snapStage.scrollLeft=0;
       const r = VEHICLES[id];
       const dialog = document.getElementById('researchDialog');
       if (dialog.open) dialog.close();
@@ -1634,8 +1844,11 @@
       document.getElementById('vehicleSelect').value = id;
       document.getElementById('diagramArea').classList.toggle('hidden', !id);
       document.getElementById('legendCard').classList.toggle('hidden', !id);
+      document.getElementById('harnessDocuments').classList.toggle('hidden', !id);
       const sp = document.getElementById('setupPanel');
-      if (sp) { sp.open = !id; document.getElementById('setupSummary').textContent = id && VEHICLES[id] ? (VEHICLES[id].label || VEHICLES[id].name) : ''; }
+      if (sp) { sp.open = true; document.getElementById('setupSummary').textContent = id && VEHICLES[id] ? (VEHICLES[id].label || VEHICLES[id].name) : ''; }
+      document.getElementById('harnessEmpty').classList.toggle('hidden',!!id);
+      const chosenName=document.getElementById('harnessVehicleName');chosenName.classList.toggle('hidden',!id);chosenName.textContent=id&&VEHICLES[id]?(VEHICLES[id].label||VEHICLES[id].name):'';
       renderAll();
     }
     document.getElementById('btnVehicleResearch').addEventListener('click', () => {
@@ -1815,5 +2028,101 @@
     });
 
   </script>
+<script>
+/* Local validation only. No network or master workbook writes. */
+(function(){
+'use strict';
+const t=x=>String(x??'').trim();
+const rowObjects=(a,header)=>{const i=a.findIndex(r=>r.includes(header));return i<0?[]:a.slice(i+1).filter(r=>r.some(v=>t(v))).map(r=>Object.fromEntries(a[i].map((k,j)=>[k,r[j]??''])));};
+const unknown=x=>/\b(?:unknown|unverified|not documented|not confirmed)\b/i.test(t(x));
+function validate(obj){
+ if(!obj||typeof obj!=='object'||!Array.isArray(obj.vehicles)||!Array.isArray(obj.findings)||!Array.isArray(obj.unknowns)||[obj.vehicles,obj.findings,obj.unknowns].some(a=>a.length>1000))throw Error('Use JSON with vehicles, findings and unknowns arrays (up to 1,000 rows each), or the blank SOFI workbook.');
+ if(!obj.vehicles.length||obj.vehicles.some(x=>!x||typeof x!=='object'||Array.isArray(x)||!t(x.modelCode??x['Model Code'])))throw Error('Add a Model Code for each vehicle.');
+ if(!obj.findings.length)throw Error('Add at least one documented finding or unknown route.');
+ if(obj.findings.some(x=>!x||typeof x!=='object'||Array.isArray(x)||!t(x.Finding??x.finding??x.Name??x.Field??x['Route ID']??x['Instance ID']??x['Candidate ECU']??x.Signal??x['Connector key']??x['Wire ID']??x.recordId)))throw Error('Give each finding a title or record ID.');
+ if(obj.unknowns.some(x=>typeof x!=='string'||!t(x)))throw Error('List unknowns as non-empty text.');
+ if(/(?<![A-Z0-9])[A-HJ-NPR-Z0-9]{17}(?![A-Z0-9])|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(JSON.stringify(obj)))throw Error('Remove full VINs or email addresses before preparing a package.');
+ const forbiddenKey=/^(?:full[ _-]?)?(?:vin|rego|registration(?:[ _-]?(?:plate|number))?|number[ _-]?plate|chassis[ _-]?number|owner(?:[ _-]?name)?|email|phone|telephone|address|name[ _-]?of[ _-]?owner)$/i;const bad=(o)=>o&&typeof o==='object'&&Object.entries(o).some(([k,v])=>forbiddenKey.test(k)&&t(v)||v&&typeof v==='object'&&bad(v));if(bad(obj))throw Error('Remove personal and vehicle-unique identifiers before exporting.');const sourced=obj.findings.filter(x=>{const e=Object.entries(x).filter(([k])=>/source|evidence|reference/i.test(k)&&!/status/i.test(k));return e.some(([,v])=>t(v)&&!unknown(v));}).length;
+ return {vehicles:obj.vehicles.length,findings:obj.findings.length,unknowns:obj.unknowns.length,sourced};
+}
+function fromWorkbook(wb,X){
+ const definitions={Vehicles:'Model Code','4_Report':'Finding',Vehicle_Research_Details:'Field',Vehicle_ECU_Candidates:'Candidate ECU',Sensor_Catalogue:'Signal ID',Sensor_Instances:'Instance ID',Sensor_Access_Routes:'Route ID',Sensor_Wires:'Wire ID',Connector_Catalogue:'Connector key',Route_Connector_Links:'Route ID',Signals:'Signal'};
+ const tables=Object.fromEntries(Object.entries(definitions).filter(([n])=>wb.Sheets[n]).map(([n,h])=>[n,rowObjects(X.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''}),h)]));
+ return {vehicles:tables.Vehicles||[],findings:Object.entries(tables).filter(([n])=>n!=='Vehicles').flatMap(([table,rows])=>rows.filter(r=>t(r[definitions[table]])).map(r=>({table,...r,recordId:r[definitions[table]]}))),unknowns:(tables['4_Report']||[]).map(x=>t(x['Unknown / next check'])).filter(Boolean)};
+}
+function technicalSummary(body){
+ const v=body.vehicles[0]||{}, modelCode=t(v['Model Code']??v.modelCode), make=t(v.Make??v.make),model=t(v.Model??v.model);
+ const year=Number(v.Years??v.year);
+ if(body.vehicles.length!==1||!Number.isInteger(year)||year<1900||!make||!model) return null;
+ const routes=new Set(['ECU_HARNESS','DIAGNOSTIC_PORT','DASHBOARD_CLUSTER','DIRECT_SENSOR','OTHER_MODULE']);
+ const instance=new Map(body.findings.filter(r=>r.table==='Sensor_Instances'&&r['Applicability key']===modelCode).map(r=>[r['Instance ID'],r]));
+ const names=new Map(body.findings.filter(r=>r.table==='Sensor_Catalogue').map(r=>[r['Signal ID'],r.Name]));
+ const observations=body.findings.flatMap(r=>{
+  const i=instance.get(r['Instance ID']);
+  if(r.table&&r.table!=='Sensor_Access_Routes')return [];
+  const route=t(r.Route??r.route),signal=t(i&&(names.get(i['Signal ID'])||i['Signal ID'])||r.signal||r.Signal);
+  if(!routes.has(route)||!signal||r.table&&!i)return [];
+  const supplied=t(r.status);
+  const item={route,signal,status:['UNKNOWN','REFERENCE','OBSERVED'].includes(supplied)?supplied:unknown(r['Verification status'])?'UNKNOWN':'REFERENCE'}; const e=t(r.evidenceUrl??r['Evidence reference']??r['Evidence URL']);if(e){try{const u=new URL(e);if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash)item.evidenceUrl=u.href;}catch{}}return [item];
+ });
+ if(!observations.length||observations.length>30)return null;
+ const code=x=>/^[A-Za-z0-9-]{1,32}$/.test(t(x))?t(x):undefined;
+ return {schema:'sofi-submission-v1',year,make,model,modelCode:code(modelCode),engineCode:code(v['Engine Code']??v.engineCode),gearboxCode:code(v['Gearbox Code']??v.gearboxCode),ecuPartNumber:code(v['ECU Part Number']??v.ecuPartNumber),observations};
+}
+if(typeof module==='object')module.exports={validate,fromWorkbook,technicalSummary};
+if(typeof document==='undefined')return;
+const by=id=>document.getElementById(id);
+const ids=['Vehicle','Harness','Research','Submit'];
+function show(id,focus=false){for(const n of ids){const active=n===id,tab=by('tab'+n);tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;by('panel'+n).hidden=!active;if(active&&focus)tab.focus();}if(id==='Harness')requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));}
+ids.forEach((id,i)=>{const el=by('tab'+id);el.addEventListener('click',()=>show(id));el.addEventListener('keydown',e=>{const next={ArrowRight:ids[(i+1)%ids.length],ArrowLeft:ids[(i+ids.length-1)%ids.length],Home:ids[0],End:ids[ids.length-1]}[e.key];if(next){e.preventDefault();show(next,true);}});});
+by('vehicleSelect').addEventListener('change',e=>{if(e.target.value){show('Harness',true);window.scrollTo({top:0,behavior:'instant'});}});
+by('chooseVehicle').addEventListener('click',()=>show('Vehicle',true));
+for(const id of ['btnVehicleResearch','btnSavePdf'])by(id).addEventListener('click',()=>{if(by('vehicleSelect').value)show('Harness');},{capture:true});
+by('copyResearchPrompt').addEventListener('click',async()=>{const area=by('researchPrompt'),status=by('copyResearchStatus');try{await navigator.clipboard.writeText(area.value);status.textContent='Copied';}catch{area.focus();area.select();status.textContent='Select and copy the prompt manually.';}});
+let contribution, revision=0;
+by('contributionFile').addEventListener('change',async e=>{
+ const check=++revision,file=e.target.files[0],status=by('contributionStatus'),btn=by('exportContribution'),list=by('contributionFindings');
+ contribution=null;btn.disabled=true;by('sendContribution').disabled=true;list.replaceChildren();status.textContent='';if(!file)return;
+ try{
+  if(file.size>2_000_000)throw Error('Choose a file under 2 MB.');
+  let body;
+  if(/\.json$/i.test(file.name))body=JSON.parse(await file.text());
+  else if(/\.xlsx$/i.test(file.name)&&window.XLSX)body=fromWorkbook(XLSX.read(await file.arrayBuffer(),{sheetRows:1002}),XLSX);
+  else throw Error('Choose a JSON or XLSX file. If workbook support did not load, try JSON.');
+  const total=validate(body);if(check!==revision)return;
+  contribution={format:'sofi-vehicle-review-v1',status:'review-required',...body};
+  status.textContent=total.vehicles+' vehicle(s), '+total.findings+' finding(s), '+total.unknowns+' unknown(s); '+total.sourced+' finding(s) include a source. Review required. Nothing has been sent.';
+  for(const x of [...body.findings.slice(0,5).map(r=>t(r.Finding??r.finding??r.Name??r.Field??r.recordId)),...body.unknowns.slice(0,5).map(r=>'Unknown: '+r)]){if(!x)continue;const item=document.createElement('li');item.textContent=x;list.append(item);}btn.disabled=false;by('sendContribution').disabled=!technicalSummary(body);
+ }catch(err){if(check===revision)status.textContent=err instanceof SyntaxError?'The JSON could not be read.':err.message;}
+});
+by('sendContribution').addEventListener('click',async()=>{
+ const body=contribution&&technicalSummary(contribution),btn=by('sendContribution'),status=by('contributionStatus');
+ if(!body)return;const active=revision;btn.disabled=true;
+ try{
+  const res=await fetch('/api/submissions',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(body)});
+  if(active!==revision)return;
+  if(res.status!==201)throw Error(res.status===401?'Sign-in is required to submit.':'Online submission unavailable or not accepted.');
+  const receipt=await res.json();
+  if(active!==revision)return;
+  if(receipt.status!=='pending_review'||!receipt.receiptId)throw Error('No review receipt returned.');
+  status.textContent='Received for review. Receipt: '+receipt.receiptId+'. The vehicle database has not been updated.';
+ }catch(err){if(active===revision){status.textContent=err.message+' Nothing was confirmed received; you can still export your package.';btn.disabled=false;}}
+});
+by('exportContribution').addEventListener('click',()=>{if(!contribution)return;const blob=new Blob([JSON.stringify(contribution,null,2)],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='SOFI-vehicle-review.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);});
+})();
+
+(()=>{const data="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";const bytes=Uint8Array.from(atob(data),x=>x.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));for(const a of document.querySelectorAll("[data-blank-workbook]")){a.href=url;a.download="SOFI-Blank-Vehicle-Research.xlsx";}const field=document.getElementById("researchVehicle"),prompt=document.getElementById("researchPrompt"),base=prompt.value;document.getElementById("generateResearchPrompt").addEventListener("click",()=>{const car=field.value.trim();const status=document.getElementById("copyResearchStatus");if(!car){status.textContent="Enter what you know about your vehicle first.";field.focus();return;}prompt.value="Vehicle details provided by the customer (verify before treating as exact): "+car+"\n\n"+base;status.textContent="Prompt ready. Tap Copy prompt, then paste it into your AI chat.";});})();
+</script><script>
+(() => {
+  const stage=document.getElementById('diagramStage'), left=document.getElementById('showVehicleSide'), right=document.getElementById('showSofiSide');
+  const mobile=matchMedia('(max-width:767px)');
+  const update=()=>{ const showRight=mobile.matches && stage.clientWidth>0 && stage.scrollLeft>=stage.clientWidth/2; left.setAttribute('aria-pressed',String(!showRight));right.setAttribute('aria-pressed',String(showRight)); };
+  const go=(side)=>{ if(!mobile.matches)return; stage.scrollTo({left:side*stage.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'}); };
+  left.addEventListener('click',()=>go(0));right.addEventListener('click',()=>go(1));
+  stage.addEventListener('scroll',update,{passive:true});
+  mobile.addEventListener('change',()=>{stage.scrollLeft=0;update();});
+  update();
+})();
+</script>
 </body>
 </html>
